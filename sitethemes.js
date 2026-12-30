@@ -177,6 +177,7 @@
         box-shadow: 0 12px 34px ${a(t.shadow, 58)} !important;
       }
       ${items} {
+        background-color: transparent !important;
         color: ${t.text} !important;
       }
       ${items} span, ${items} div, ${items} p, ${items} a {
@@ -423,10 +424,14 @@
         color: ${t.text} !important;
       }
 
-      /* Scoped transparent-track scrollbars (no opaque vertical stripes in Messenger) */
-      html, body, [role="main"], [role="navigation"], [role="complementary"], [role="dialog"], [role="grid"] {
-        scrollbar-color: ${a(t.accent, 36)} transparent;
-        scrollbar-width: thin;
+      /* Universal thin scrollbar with opaque track so Messenger's fixed neon bubble
+         gradient never shines through the scrollbar track */
+      * {
+        scrollbar-color: ${a(t.accent, 40)} ${t.night} !important;
+        scrollbar-width: thin !important;
+      }
+      ::-webkit-scrollbar-track {
+        background: ${t.night} !important;
       }
 
       ${useFont ? `
@@ -865,8 +870,10 @@
       :root, html, html.theme-dark, html.theme-light, html.theme-beta, body, shreddit-app, reddit-header-large {
         color-scheme: ${t.light ? "light" : "dark"} !important;
 
-        /* Live-verified --color-neutral-* & --color-ui-* tokens (inherit across Shadow DOM!) */
-        --color-neutral-background: ${t.gradient ? "transparent" : t.night} !important;
+        /* Live-verified --color-neutral-* & --color-ui-* tokens (inherit across Shadow DOM!)
+           CRITICAL: Keep --color-neutral-background OPAQUE so Shadow-DOM search dropdowns,
+           popovers & menus never turn transparent over the feed! */
+        --color-neutral-background: ${t.night} !important;
         --color-neutral-background-canvas: ${t.night} !important;
         --color-neutral-background-weak: ${t.blue} !important;
         --color-neutral-background-medium: ${t.panel} !important;
@@ -908,9 +915,15 @@
 
       ${backdropCss(t)}
 
-      shreddit-app, main#main-content {
+      shreddit-app, main#main-content, .subgrid-container {
         background: transparent !important;
         background-color: transparent !important;
+      }
+      /* Keep Reddit search dropdown & overlays solid and high-contrast over feed content */
+      reddit-search-large, faceplate-search-input {
+        --color-neutral-background: ${t.panel} !important;
+        --color-neutral-background-strong: ${t.panel} !important;
+        --color-neutral-background-weak: ${t.raised} !important;
       }
       reddit-header-large, header {
         background-color: ${t.glassBg} !important;
@@ -1103,13 +1116,31 @@
         color: ${t.text} !important;
         ${t.glass ? `backdrop-filter: blur(${t.blur}px) saturate(1.4) !important;` : ""}
       }
-      /* Enforce crisp readable text & icons in Gemini sidebar, suggestion chips & top bar */
+      /* Enforce crisp readable text & icons in Gemini sidebar, suggestion chips & top bar,
+         and keep unhovered sidebar rows transparent so they don't render as permanent pills */
       bard-sidenav a, bard-sidenav button, bard-sidenav span, bard-sidenav mat-icon,
       side-navigation-v2 a, side-navigation-v2 button, side-navigation-v2 span,
       side-navigation-v2 .conversation-title,
       chat-window button, chat-window [role="button"],
       top-bar-actions button, top-bar-actions a {
         color: ${t.text} !important;
+      }
+      bard-sidenav a, bard-sidenav button, bard-sidenav [role="button"], bard-sidenav .conversation,
+      side-navigation-v2 a, side-navigation-v2 button, side-navigation-v2 [role="button"],
+      side-navigation-v2 .conversation, side-navigation-v2 .side-nav-action-button,
+      side-navigation-v2 .mat-mdc-list-item, bard-sidenav .mat-mdc-list-item {
+        background: transparent !important;
+        background-color: transparent !important;
+      }
+      bard-sidenav a:hover, bard-sidenav button:hover, bard-sidenav [role="button"]:hover, bard-sidenav .conversation:hover,
+      side-navigation-v2 a:hover, side-navigation-v2 button:hover, side-navigation-v2 [role="button"]:hover,
+      side-navigation-v2 .conversation:hover, side-navigation-v2 .side-nav-action-button:hover {
+        background-color: ${a(t.wine, 62)} !important;
+      }
+      bard-sidenav [aria-current="page"], bard-sidenav .selected,
+      side-navigation-v2 [aria-current="page"], side-navigation-v2 .selected,
+      side-navigation-v2 .conversation.selected {
+        background-color: ${a(t.accent, 18)} !important;
       }
       /* Keep outer input-area-v2 transparent (no sharp square box!); style only the rounded pill inside */
       input-area-v2 {
@@ -1225,7 +1256,7 @@
       }
 
       ::selection { background: ${a(t.accent, 32)} !important; color: ${t.text} !important; }
-      html, body, aside, nav, [role="navigation"], [role="main"] {
+      * {
         scrollbar-color: ${a(t.accent, 36)} transparent;
         scrollbar-width: thin;
       }
