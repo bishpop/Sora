@@ -1,0 +1,2 @@
+# Sora
+QoL Chromium Extension
