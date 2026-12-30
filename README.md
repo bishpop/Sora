@@ -1,4 +1,8 @@
-# Sora
+<p align="center">
+  <img src="icons/icon128.png" alt="Sora" width="80" height="80">
+</p>
+
+<h1 align="center">Sora</h1>
 
 Sora (`v0.30.0`) is a modular Manifest V3 extension for Chromium browsers (Brave, Helium, Vivaldi, Chrome, Edge, Opera). It brings together a custom start page, adaptive themes for common web apps, a floating command bar, a mini-player, tab audio boosting up to 600%, host-locked pinned tabs, page notes, and per-site tweaks under one shared theme system.
 
@@ -10,7 +14,7 @@ Every module can be switched off in the settings. Disabled modules stay dormant 
 - Optional New Tab replacement (`Sora Start`) with a draggable clock, greeting, quick-switch search bar (7 search engines), categorized quick links with local favicon caching, sticky notes, and a to-do list.
 - Eight shortcut layouts (`Glass`, `Dock`, `Pill`, `Bento`, `Elevated`, `Solid`, `Outline`, `Minimal`) plus eight tile shapes, adjustable background opacity, blur, and borders.
 - Custom New Tab favicon support: upload your own `.png`, `.ico`, `.svg`, or `.webp` image (or enter an emoji) to replace the default tab icon with zero flash on load.
-- Live **Tracker Statistics** widget for Chromium/Brave: counts trackers and ads blocked by Brave Shields or an adblocker, estimates saved bandwidth and load time, and supports optional starting offsets if you want to carry over existing browser totals. Comes with five widget styles (`Glass`, `Pill`, `Bento`, `Minimal`, `Solid`) plus opacity, blur, size, and title controls.
+- Live **Tracker Statistics** widget for Chromium browsers: counts trackers and ads blocked via Chromium's `webRequest` error and surrogate-redirect events (works with extensions like uBlock Origin / AdGuard and Brave Shields requests exposed to extension listeners), estimates saved bandwidth and load time, and supports optional starting offsets if you want to carry over existing browser totals. Comes with five widget styles (`Glass`, `Pill`, `Bento`, `Minimal`, `Solid`) plus opacity, blur, size, and title controls.
 
 ### Adaptive site themes
 Sora applies your active theme palette (built-in dark and light presets or your own custom themes) across major web apps while keeping context menus, popups, and inputs readable:

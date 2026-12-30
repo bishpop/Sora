@@ -2257,6 +2257,14 @@ if (!window.__windradStartDisabled) (async () => {
   applyClock();
   applyWidgets();
   applyLinksPos();
+  if (hasExt && S.widgets.shields && browser.runtime && browser.runtime.sendMessage) {
+    browser.runtime.sendMessage({ type: "flow-shields-get" }).then((snap) => {
+      if (snap && typeof snap === "object") {
+        S.shieldStats = snap;
+        updateShieldsWidget();
+      }
+    }).catch(() => {});
+  }
   logTime("Einstellungen geladen & alles gezeichnet");
   applyBackground().then(() => logTime("Hintergrundbild fertig"));   // blockiert nichts
 })();
