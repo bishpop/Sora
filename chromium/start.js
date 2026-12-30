@@ -25,6 +25,13 @@ const I18N = {
     w_notes: "Notes", w_todo: "To-do list", w_shields: "Tracker statistics",
     shieldsTitle: "Tracker statistics", shieldsBlocked: "Trackers blocked", shieldsSaved: "Data saved", shieldsTime: "Time saved",
     shieldsSettings: "Configure tracker statistics", shieldsShowTitle: "Show title",
+    shModalSub: "Live breakdown", shCatTitle: "Breakdown by category", shLiveCap: "live",
+    shCatTrackers: "Trackers & analytics", shCatAds: "Ads", shCatSocial: "Social & widgets", shCatOther: "Scripts & other",
+    shWeekTitle: "Last 7 days", sh30dTitle: "Last 30 days", sh90dTitle: "Last 90 days (weekly)", shAllTrendTitle: "Recent activity (30 days)",
+    shRangeLbl: "Timeframe", shRangeAll: "All time",
+    shTopHosts: "Top blocked domains",
+    shEmptyNote: "Category data fills in automatically as live blocks are recorded.",
+    shClickHint: "Click for details · drag to move",
     tabFavicon: "Tab icon", tabFaviconUpload: "Upload icon", tabFaviconEmoji: "Emoji icon",
     tileSize: "Tile size", showNames: "Show names", category: "Category", categoryName: "Category name",
     addCategory: "Add category", deleteCategory: "Delete category", newCategory: "New category",
@@ -76,6 +83,13 @@ const I18N = {
     w_notes: "Notizen", w_todo: "To-do-Liste", w_shields: "Tracker-Statistik",
     shieldsTitle: "Tracker-Statistik", shieldsBlocked: "Tracker blockiert", shieldsSaved: "Daten gespart", shieldsTime: "Zeit gespart",
     shieldsSettings: "Tracker-Statistik konfigurieren", shieldsShowTitle: "Titel anzeigen",
+    shModalSub: "Live-Auswertung", shCatTitle: "Aufschlüsselung nach Kategorie", shLiveCap: "live",
+    shCatTrackers: "Tracker & Analyse", shCatAds: "Werbung", shCatSocial: "Social & Widgets", shCatOther: "Skripte & Sonstiges",
+    shWeekTitle: "Letzte 7 Tage", sh30dTitle: "Letzte 30 Tage", sh90dTitle: "Letzte 90 Tage (Wochen)", shAllTrendTitle: "Aktivität (letzte 30 Tage)",
+    shRangeLbl: "Zeitraum", shRangeAll: "Gesamt",
+    shTopHosts: "Häufigste blockierte Domains",
+    shEmptyNote: "Die Kategorien füllen sich automatisch, sobald neue Blocks live erkannt werden.",
+    shClickHint: "Klicken für Details · Ziehen zum Verschieben",
     tabFavicon: "Tab-Icon", tabFaviconUpload: "Icon hochladen", tabFaviconEmoji: "Emoji-Icon",
     tileSize: "Kachelgröße", showNames: "Namen anzeigen", category: "Kategorie", categoryName: "Name der Kategorie",
     addCategory: "Kategorie hinzufügen", deleteCategory: "Kategorie löschen", newCategory: "Neue Kategorie",
@@ -161,7 +175,7 @@ const store = {
 const QUICK_KEYS = [
   "lang", "name", "seconds", "widgets", "dim", "blur", "clockSize", "clockLock",
   "positions", "linksPos", "searchEngine",
-  "shieldsStyle", "shieldsSize", "shieldsAlpha", "shieldsBlur", "shieldsBorder", "shieldsShowTitle",
+  "shieldsStyle", "shieldsRange", "shieldsSize", "shieldsAlpha", "shieldsBlur", "shieldsBorder", "shieldsShowTitle",
   "tileSize", "tileShape", "tileStyle", "glass", "tileBgAlpha", "tileBlur", "tileBorder", "showNames", "addTile", "activeCat",
 ];
 function compactQuickCategories(cats) {
@@ -219,6 +233,7 @@ const DEFAULTS = {
   clockSize: 160,
   clockLock: false,
   shieldsStyle: "glass",
+  shieldsRange: "all",
   shieldsSize: "m",
   shieldsAlpha: 52,
   shieldsBlur: 18,
@@ -252,6 +267,12 @@ async function loadSettings() {
     }
   } catch {}
   for (const k of Object.keys(DEFAULTS)) S[k] = all[k] !== undefined ? all[k] : structuredClone(DEFAULTS[k]);
+  if (all.tabFavicon === undefined) {
+    try {
+      const cachedFav = localStorage.getItem("sora-tab-favicon");
+      if (cachedFav) S.tabFavicon = cachedFav;
+    } catch {}
+  }
   S.widgets = { ...DEFAULTS.widgets, ...S.widgets };
   delete S.widgets.weather;
   if (hasExt) {
@@ -1613,11 +1634,81 @@ function applyShieldsWidgetStyle(w) {
   if (sec) sec.classList.toggle("hidden", !S.widgets.shields);
   $("s-sh-surface-opts")?.classList.toggle("hidden", st === "minimal");
 }
+function readDayBucket(v) {
+  if (typeof v === "number") {
+    const n = Math.max(0, Math.floor(v) || 0);
+    return { b: n, y: n * 4096, c: [0, 0, 0, n] };
+  }
+  if (!v || typeof v !== "object") return { b: 0, y: 0, c: [0, 0, 0, 0] };
+  const b = Math.max(0, Math.floor(Number(v.b) || 0));
+  const y = Math.max(0, Math.floor(Number(v.y) || 0));
+  const rc = Array.isArray(v.c) ? v.c : [0, 0, 0, b];
+  return {
+    b, y,
+    c: [
+      Math.max(0, Math.floor(Number(rc[0]) || 0)),
+      Math.max(0, Math.floor(Number(rc[1]) || 0)),
+      Math.max(0, Math.floor(Number(rc[2]) || 0)),
+      Math.max(0, Math.floor(Number(rc[3]) || 0)),
+    ],
+  };
+}
+
+function shieldRangeStats(st, range = "all") {
+  const raw = st && typeof st === "object" ? st : {};
+  const num = (v) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0; };
+  if (range === "all") {
+    const all = shieldTotals(raw);
+    const rc = raw.cats && typeof raw.cats === "object" ? raw.cats : {};
+    const cats = { ads: num(rc.ads), trackers: num(rc.trackers), social: num(rc.social), other: num(rc.other) };
+    const liveBlocked = num(raw.blocked);
+    const catsSum = cats.ads + cats.trackers + cats.social + cats.other;
+    // Attribute any pre-category historical live blocks to "other" so Donut never shows 0% when blocked > 0
+    if (liveBlocked > catsSum) cats.other += (liveBlocked - catsSum);
+    return { ...all, cats };
+  }
+  const days = range === "7d" ? 7 : range === "30d" ? 30 : 90;
+  const daily = raw.daily && typeof raw.daily === "object" ? raw.daily : {};
+  let totalBlocked = 0, totalBytes = 0;
+  const c = [0, 0, 0, 0];
+  for (let i = 0; i < days; i++) {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - i);
+    const bk = readDayBucket(daily[localDayKey(d)]);
+    totalBlocked += bk.b;
+    totalBytes += bk.y;
+    for (let j = 0; j < 4; j++) c[j] += bk.c[j];
+  }
+  // If no daily buckets exist yet (pre-migration) fall back cleanly to live blocked today
+  if (totalBlocked === 0 && Object.keys(daily).length === 0 && num(raw.blocked) > 0) {
+    const rc = raw.cats && typeof raw.cats === "object" ? raw.cats : {};
+    const lb = num(raw.blocked);
+    const ly = num(raw.bytes);
+    const cats = { ads: num(rc.ads), trackers: num(rc.trackers), social: num(rc.social), other: num(rc.other) };
+    const sum = cats.ads + cats.trackers + cats.social + cats.other;
+    if (lb > sum) cats.other += (lb - sum);
+    return { totalBlocked: lb, totalBytes: ly, savedMs: lb * 50, cats };
+  }
+  return {
+    totalBlocked,
+    totalBytes,
+    savedMs: totalBlocked * 50,
+    cats: { ads: c[0], trackers: c[1], social: c[2], other: c[3] },
+  };
+}
+
 function updateShieldsWidget() {
   const w = document.querySelector(".widget.shields");
   if (!w) return;
   applyShieldsWidgetStyle(w);
-  const { totalBlocked, totalBytes, savedMs } = shieldTotals(S.shieldStats);
+  const range = S.shieldsRange || "all";
+  const { totalBlocked, totalBytes, savedMs } = shieldRangeStats(S.shieldStats, range);
+  const titleEl = w.querySelector(".sh-title");
+  if (titleEl) {
+    const tag = range === "all" ? "" : ` · ${range.toUpperCase()}`;
+    titleEl.textContent = `${t("shieldsTitle")}${tag}`;
+  }
   const b = w.querySelector("[data-sh='blocked']");
   const d = w.querySelector("[data-sh='saved']");
   const tm = w.querySelector("[data-sh='time']");
@@ -1629,7 +1720,9 @@ function shieldsWidget() {
   const w = el("div", "widget shields");
   const top = el("div", "sh-top");
   top.title = t("moveHint");
-  const label = el("span", "sh-title", t("shieldsTitle"));
+  const range = S.shieldsRange || "all";
+  const rangeTag = range === "all" ? "" : ` · ${range.toUpperCase()}`;
+  const label = el("span", "sh-title", `${t("shieldsTitle")}${rangeTag}`);
   top.append(label);
   if (hasExt && browser.runtime && browser.runtime.getURL) {
     const cfg = el("button", "sh-cfg", "⚙");
@@ -1642,7 +1735,7 @@ function shieldsWidget() {
     };
     top.append(cfg);
   }
-  const { totalBlocked, totalBytes, savedMs } = shieldTotals(S.shieldStats);
+  const { totalBlocked, totalBytes, savedMs } = shieldRangeStats(S.shieldStats, range);
   const stat = (key, cls, val, lbl) => {
     const item = el("div", "sh-item");
     const v = el("span", `sh-val ${cls}`.trim(), val);
@@ -1658,27 +1751,282 @@ function shieldsWidget() {
   );
   w.append(top, grid);
   applyShieldsWidgetStyle(w);
-  // Subtle full-surface drag (refined-web-design: no bulky header chrome required)
+  // Subtle full-surface drag + click-without-drag to open breakdown modal
   makeDraggable(w, w, () => S.positions.shields || { x: 0.03, y: 0.04 },
     (p) => { S.positions.shields = p; save("positions"); });
+  w.title = t("shClickHint");
+  let downX = 0, downY = 0, downBtn = false;
+  w.addEventListener("pointerdown", (e) => {
+    downBtn = e.button === 0 && !e.target.closest("button");
+    downX = e.clientX; downY = e.clientY;
+  });
+  w.addEventListener("pointerup", (e) => {
+    if (!downBtn) return;
+    downBtn = false;
+    if (Math.hypot(e.clientX - downX, e.clientY - downY) < 5) openShieldsModal();
+  });
   return w;
 }
 
-/* Custom Tab Favicon (ersetzt den Stern im Browser-Tab, 0-ms-Cache) */
+/* Tracker Statistics Breakdown Dialog (SVG Donut + 7-day histogram + Top domains) */
+const SH_CAT_META = [
+  { key: "trackers", i18n: "shCatTrackers", cls: "c-trackers" },
+  { key: "ads",      i18n: "shCatAds",      cls: "c-ads" },
+  { key: "social",   i18n: "shCatSocial",   cls: "c-social" },
+  { key: "other",    i18n: "shCatOther",    cls: "c-other" },
+];
+
+function localDayKey(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+let modalShRange = "all";
+
+function renderShieldsModal(range = modalShRange) {
+  const modal = $("shields-modal");
+  if (!modal) return;
+  modalShRange = range || "all";
+  $("shm-range")?.querySelectorAll("button").forEach((b) => {
+    const on = b.dataset.value === modalShRange;
+    b.setAttribute("aria-pressed", on);
+    b.setAttribute("aria-selected", on);
+  });
+
+  const st = S.shieldStats && typeof S.shieldStats === "object" ? S.shieldStats : {};
+  const view = shieldRangeStats(st, modalShRange);
+  const elB = $("shm-blocked"), elS = $("shm-saved"), elT = $("shm-time");
+  if (elB) elB.textContent = fmtShieldCount(view.totalBlocked);
+  if (elS) elS.textContent = fmtShieldBytes(view.totalBytes);
+  if (elT) elT.textContent = fmtShieldTime(view.savedMs);
+
+  // Always show permanent All-Time summary strip at the bottom
+  const all = shieldTotals(st);
+  const allEl = $("shm-alltime-vals");
+  if (allEl) {
+    allEl.textContent = `${fmtShieldCount(all.totalBlocked)} · ${fmtShieldBytes(all.totalBytes)} · ${fmtShieldTime(all.savedMs)}`;
+  }
+
+  // 1. Category counts & SVG Donut for active timeframe
+  const cats = view.cats || {};
+  const counts = SH_CAT_META.map((m) => ({ ...m, n: Math.max(0, Math.floor(Number(cats[m.key]) || 0)) }));
+  const liveSum = counts.reduce((acc, c) => acc + c.n, 0);
+  const liveEl = $("shm-live-total");
+  if (liveEl) liveEl.textContent = fmtShieldCount(liveSum);
+
+  const svg = $("shm-donut");
+  const ns = "http://www.w3.org/2000/svg";
+  if (svg) {
+    svg.replaceChildren();
+    const r = 46, circ = 2 * Math.PI * r;
+    const track = document.createElementNS(ns, "circle");
+    track.setAttribute("class", "sh-donut-track");
+    track.setAttribute("cx", "60"); track.setAttribute("cy", "60"); track.setAttribute("r", String(r));
+    svg.append(track);
+
+    if (liveSum > 0) {
+      const activeCats = counts.filter((c) => c.n > 0);
+      const gap = activeCats.length > 1 ? 3.2 : 0;
+      let offset = 0;
+      for (const c of activeCats) {
+        const frac = c.n / liveSum;
+        const len = Math.max(2, frac * circ - gap);
+        const seg = document.createElementNS(ns, "circle");
+        seg.setAttribute("class", `sh-donut-seg ${c.cls}`);
+        seg.setAttribute("cx", "60"); seg.setAttribute("cy", "60"); seg.setAttribute("r", String(r));
+        seg.setAttribute("stroke-dasharray", `${len.toFixed(2)} ${(circ - len).toFixed(2)}`);
+        seg.setAttribute("stroke-dashoffset", `${(-offset).toFixed(2)}`);
+        svg.append(seg);
+        offset += frac * circ;
+      }
+    }
+  }
+
+  const leg = $("shm-legend");
+  if (leg) {
+    leg.replaceChildren();
+    for (const c of counts) {
+      const pct = liveSum > 0 ? Math.round((c.n / liveSum) * 100) : 0;
+      const li = el("li", "sh-leg-item");
+      const dot = el("span", `sh-dot ${c.cls}`);
+      const lbl = el("span", "sh-leg-lbl", t(c.i18n));
+      const num = el("span", "sh-leg-num", fmtShieldCount(c.n));
+      const pc = el("span", "sh-leg-pct", `${pct}%`);
+      li.append(dot, lbl, num, pc);
+      leg.append(li);
+    }
+  }
+  $("shm-empty-note")?.classList.toggle("hidden", liveSum > 0);
+
+  // 2. Adaptive minimalist histogram (separate pure bar grid + clean axis footer, zero text overlap!)
+  const hist = $("shm-hist");
+  if (hist) {
+    hist.replaceChildren();
+    const daily = st.daily && typeof st.daily === "object" ? st.daily : {};
+    const loc = S.lang === "de" ? "de-DE" : "en-US";
+    const isDe = S.lang === "de";
+    const secLbl = $("shm-hist-title") || hist.previousElementSibling;
+    const bars = [];
+    let mode = "d7";
+    let axisLabels = [];
+    const fallbackToday = Object.keys(daily).length === 0 && (Number(st.blocked) || 0) > 0 ? Math.floor(Number(st.blocked)) : 0;
+
+    if (modalShRange === "7d") {
+      mode = "d7";
+      if (secLbl) secLbl.textContent = t("shWeekTitle");
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - i);
+        const key = localDayKey(d);
+        const n = i === 0 && fallbackToday ? fallbackToday : readDayBucket(daily[key]).b;
+        const wd = d.toLocaleDateString(loc, { weekday: "short" }).replace(/\.$/, "");
+        bars.push({ label: `${key} · ${fmtShieldCount(n)}`, n, today: i === 0 });
+        axisLabels.push({ text: wd, today: i === 0 });
+      }
+    } else if (modalShRange === "90d") {
+      mode = "w13";
+      if (secLbl) secLbl.textContent = t("sh90dTitle");
+      for (let w = 12; w >= 0; w--) {
+        let sum = 0;
+        const end = new Date(); end.setHours(0, 0, 0, 0); end.setDate(end.getDate() - w * 7);
+        const start = new Date(end); start.setDate(end.getDate() - 6);
+        for (let k = 0; k < 7; k++) {
+          const d = new Date(start); d.setDate(start.getDate() + k);
+          sum += readDayBucket(daily[localDayKey(d)]).b;
+        }
+        if (w === 0 && fallbackToday) sum = fallbackToday;
+        bars.push({ label: `${localDayKey(start)} – ${localDayKey(end)} · ${fmtShieldCount(sum)}`, n: sum, today: w === 0 });
+      }
+      axisLabels = [
+        { text: isDe ? "Vor 90 T." : "90d ago" },
+        { text: isDe ? "Vor 45 T." : "45d ago" },
+        { text: isDe ? "Diese Woche" : "This week", today: true },
+      ];
+    } else {
+      mode = "d30";
+      if (secLbl) secLbl.textContent = modalShRange === "30d" ? t("sh30dTitle") : t("shAllTrendTitle");
+      for (let i = 29; i >= 0; i--) {
+        const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - i);
+        const key = localDayKey(d);
+        const n = i === 0 && fallbackToday ? fallbackToday : readDayBucket(daily[key]).b;
+        bars.push({ label: `${key} · ${fmtShieldCount(n)}`, n, today: i === 0 });
+      }
+      axisLabels = [
+        { text: isDe ? "Vor 30 T." : "30d ago" },
+        { text: isDe ? "Vor 15 T." : "15d ago" },
+        { text: isDe ? "Heute" : "Today", today: true },
+      ];
+    }
+
+    const maxN = Math.max(1, ...bars.map((b) => b.n));
+    const extReadout = $("shm-hist-readout");
+    const hoverReadout = extReadout || el("div", "sh-hist-readout", "");
+    hoverReadout.textContent = bars[bars.length - 1]?.label || "";
+    const barsGrid = el("div", "sh-hist-bars");
+    barsGrid.dataset.mode = mode;
+    for (const b of bars) {
+      const slot = el("div", `sh-bar-slot${b.today ? " today" : ""}`);
+      slot.title = b.label;
+      const fill = el("div", `sh-bar-fill${b.n === 0 ? " empty" : ""}`);
+      const pct = b.n > 0 ? Math.max(10, Math.round((b.n / maxN) * 100)) : 5;
+      fill.style.height = `${pct}%`;
+      slot.append(fill);
+      slot.addEventListener("pointerenter", () => { hoverReadout.textContent = b.label; });
+      barsGrid.append(slot);
+    }
+    barsGrid.addEventListener("pointerleave", () => {
+      hoverReadout.textContent = bars[bars.length - 1]?.label || "";
+    });
+
+    const axis = el("div", `sh-hist-axis${mode === "d7" ? " axis-7" : ""}`);
+    for (const a of axisLabels) {
+      axis.append(el("span", a.today ? "today" : "", a.text));
+    }
+    if (extReadout) hist.append(barsGrid, axis);
+    else hist.append(hoverReadout, barsGrid, axis);
+  }
+
+  // 3. Top 5 blocked domains
+  const hostsSec = $("shm-hosts-sec");
+  const hostsList = $("shm-hosts");
+  if (hostsList) {
+    hostsList.replaceChildren();
+    const rawHosts = st.topHosts && typeof st.topHosts === "object" ? st.topHosts : {};
+    const top = Object.entries(rawHosts)
+      .map(([h, n]) => [h, Math.max(0, Math.floor(Number(n) || 0))])
+      .filter(([h, n]) => h && n > 0)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5);
+    if (hostsSec) hostsSec.classList.toggle("hidden", !top.length);
+    const maxH = top.length ? top[0][1] : 1;
+    for (const [host, n] of top) {
+      const li = el("li", "sh-host-row");
+      const topLine = el("div", "sh-host-top");
+      topLine.append(el("span", "sh-host-name", host), el("span", "sh-host-num", fmtShieldCount(n)));
+      const bar = el("div", "sh-host-bar");
+      const fill = el("div", "sh-host-fill");
+      fill.style.width = `${Math.max(6, Math.round((n / maxH) * 100))}%`;
+      bar.append(fill);
+      li.append(topLine, bar);
+      hostsList.append(li);
+    }
+  }
+}
+
+async function openShieldsModal() {
+  const modal = $("shields-modal");
+  if (!modal) return;
+  if (hasExt && browser.runtime && browser.runtime.sendMessage) {
+    const snap = await browser.runtime.sendMessage({ type: "flow-shields-get" }).catch(() => null);
+    if (snap && typeof snap === "object") S.shieldStats = snap;
+  }
+  modalShRange = S.shieldsRange || "all";
+  renderShieldsModal(modalShRange);
+  if (typeof modal.showModal === "function") {
+    if (!modal.open) modal.showModal();
+  } else {
+    modal.setAttribute("open", "");
+  }
+}
+
+const DEFAULT_TAB_FAVICON = "icons/icon48.png";
+
+/* Custom Tab Favicon (ersetzt das Standard-Sora-Icon im Browser-Tab, 0-ms-Cache,
+   inkl. <link>-Node-Austausch damit Firefox Gecko das Icon dauerhaft übernimmt) */
 function applyTabFavicon(dataUrl) {
-  const href = dataUrl || "icons/star.svg";
-  const link = $("tab-favicon") || document.querySelector('link[rel="icon"]');
-  if (link) link.href = href;
+  const clean = typeof dataUrl === "string" && dataUrl.trim() ? dataUrl.trim() : "";
+  const href = clean || DEFAULT_TAB_FAVICON;
   const prev = $("s-tabfav-prev");
   if (prev) prev.src = href;
   try {
-    if (dataUrl) localStorage.setItem("sora-tab-favicon", dataUrl);
+    if (clean) localStorage.setItem("sora-tab-favicon", clean);
     else localStorage.removeItem("sora-tab-favicon");
   } catch {}
+  if (window.__soraAppliedFav === href) return;
+  const head = document.head || document.documentElement;
+  if (!head) return;
+  document.querySelectorAll('link[rel~="icon"]').forEach((n) => n.remove());
+  const link = document.createElement("link");
+  link.id = "tab-favicon";
+  link.rel = "icon";
+  const m = /^data:([^;,]+)/i.exec(href);
+  link.type = m ? m[1] : "image/png";
+  link.href = href;
+  head.append(link);
+  window.__soraAppliedFav = href;
 }
 function emojiToFaviconUrl(emoji) {
   const clean = String(emoji || "").trim();
   if (!clean) return "";
+  try {
+    const size = 64, c = document.createElement("canvas");
+    c.width = size; c.height = size;
+    const ctx = c.getContext("2d");
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = '50px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+    ctx.fillText(clean, size / 2, size / 2 + 3);
+    const png = c.toDataURL("image/png");
+    if (png && png.startsWith("data:image/png")) return png;
+  } catch {}
   const safe = clean.replace(/[<>&"']/g, "");
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="48">${safe}</text></svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
@@ -2198,6 +2546,7 @@ if (!window.__windradStartDisabled) (async () => {
   setupSegmented("s-size", "tileSize", renderLinks);
   setupSegmented("s-style", "tileStyle", renderLinks);
   if ($("s-sh-style")) setupSegmented("s-sh-style", "shieldsStyle", updateShieldsWidget);
+  if ($("s-sh-range")) setupSegmented("s-sh-range", "shieldsRange", updateShieldsWidget);
   if ($("s-sh-size")) setupSegmented("s-sh-size", "shieldsSize", updateShieldsWidget);
   $("s-sh-alpha")?.addEventListener("input", (e) => {
     S.shieldsAlpha = +e.target.value;
@@ -2243,6 +2592,26 @@ if (!window.__windradStartDisabled) (async () => {
     applyTabFavicon("");
     save("tabFavicon");
   });
+  const shModal = $("shields-modal");
+  if (shModal) {
+    const closeSh = () => {
+      if (typeof shModal.close === "function") { if (shModal.open) shModal.close(); }
+      else shModal.removeAttribute("open");
+    };
+    $("sh-modal-close")?.addEventListener("click", closeSh);
+    shModal.addEventListener("click", (e) => { if (e.target === shModal) closeSh(); });
+    $("shm-range")?.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-value]");
+      if (!b) return;
+      renderShieldsModal(b.dataset.value);
+    });
+    $("shm-open-opts")?.addEventListener("click", () => {
+      closeSh();
+      if (hasExt && browser.runtime && browser.runtime.getURL) {
+        browser.tabs.create({ url: browser.runtime.getURL("options.html#startpage") }).catch(() => {});
+      }
+    });
+  }
   applyTabFavicon(S.tabFavicon);
   setupSegmented("s-linkspos", "linksPos", applyLinksPos);
   setupSegmented("s-toastpos", "toastPos", () => windradToast(toastOpts("example.com")));
@@ -2287,13 +2656,15 @@ if (!window.__windradStartDisabled && hasExt && browser.storage.onChanged) {
     if (c.shieldStats) {
       S.shieldStats = c.shieldStats.newValue || null;
       updateShieldsWidget();
+      if ($("shields-modal")?.open) renderShieldsModal();
     }
-    const shStyleKeys = ["shieldsStyle", "shieldsSize", "shieldsAlpha", "shieldsBlur", "shieldsBorder", "shieldsShowTitle"];
+    const shStyleKeys = ["shieldsStyle", "shieldsRange", "shieldsSize", "shieldsAlpha", "shieldsBlur", "shieldsBorder", "shieldsShowTitle"];
     if (shStyleKeys.some((k) => c[k])) {
       for (const k of shStyleKeys) if (c[k]) S[k] = c[k].newValue;
       updateShieldsWidget();
+      if ($("shields-modal")?.open && c.shieldsRange) renderShieldsModal(S.shieldsRange || "all");
     }
-    if (c.tabFavicon) {
+    if ("tabFavicon" in c) {
       S.tabFavicon = c.tabFavicon.newValue || "";
       applyTabFavicon(S.tabFavicon);
     }

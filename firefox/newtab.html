@@ -5,9 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title data-i18n="tabTitle">New tab</title>
-  <link id="tab-favicon" rel="icon" href="icons/star.svg">
-  <link rel="stylesheet" href="start.css">
-  <script src="compat.js"></script>
+  <link id="tab-favicon" rel="icon" type="image/png" href="icons/icon48.png">
+  <link rel="stylesheet" href="start.css?v=0.32.0">
   <script src="newtab-gate.js"></script>
 </head>
 <body>
@@ -80,7 +79,7 @@
       <div class="field" style="margin-top:10px">
         <span data-i18n="tabFavicon">Tab icon</span>
         <div class="row fav-pick-row">
-          <span class="tab-fav-preview"><img id="s-tabfav-prev" src="icons/star.svg" alt="" width="20" height="20"></span>
+          <span class="tab-fav-preview"><img id="s-tabfav-prev" src="icons/icon48.png" alt="" width="20" height="20"></span>
           <label class="btn ghost file" style="flex:1"><span data-i18n="tabFaviconUpload">Upload icon</span>
             <input id="s-tabfav-file" type="file" accept="image/*,.ico" hidden>
           </label>
@@ -134,6 +133,15 @@
           <button type="button" data-value="bento" data-i18n="st_bento">Bento</button>
           <button type="button" data-value="minimal" data-i18n="st_minimal">Minimal</button>
           <button type="button" data-value="solid" data-i18n="st_solid">Solid</button>
+        </div>
+      </div>
+      <div class="field">
+        <span data-i18n="shRangeLbl">Timeframe</span>
+        <div class="segmented" id="s-sh-range">
+          <button type="button" data-value="7d">7D</button>
+          <button type="button" data-value="30d">30D</button>
+          <button type="button" data-value="90d">90D</button>
+          <button type="button" data-value="all" data-i18n="shRangeAll">All time</button>
         </div>
       </div>
       <div class="field">
@@ -316,8 +324,63 @@
     <p id="s-version" class="version"></p>
   </aside>
 
+  <dialog id="shields-modal" class="sh-dialog" closedby="any" aria-labelledby="sh-modal-title">
+    <div class="sh-modal-box">
+      <div class="sh-modal-head">
+        <div>
+          <h2 id="sh-modal-title" data-i18n="shieldsTitle">Tracker statistics</h2>
+          <span class="sh-modal-sub" data-i18n="shModalSub">Live blocking overview</span>
+        </div>
+        <button id="sh-modal-close" class="icon-btn plain" type="button" data-i18n-aria="closeSettings">✕</button>
+      </div>
+      <div class="segmented sh-range-bar" id="shm-range" role="tablist" aria-label="Timeframe">
+        <button type="button" data-value="7d">7D</button>
+        <button type="button" data-value="30d">30D</button>
+        <button type="button" data-value="90d">90D</button>
+        <button type="button" data-value="all" data-i18n="shRangeAll">All time</button>
+      </div>
+      <div class="sh-modal-kpis">
+        <div class="sh-kpi"><span class="sh-kpi-val accent" id="shm-blocked">0</span><span class="sh-kpi-lbl" data-i18n="shieldsBlocked">Trackers blocked</span></div>
+        <div class="sh-kpi"><span class="sh-kpi-val" id="shm-saved">0 B</span><span class="sh-kpi-lbl" data-i18n="shieldsSaved">Data saved</span></div>
+        <div class="sh-kpi"><span class="sh-kpi-val" id="shm-time">0s</span><span class="sh-kpi-lbl" data-i18n="shieldsTime">Time saved</span></div>
+      </div>
+      <div class="sh-modal-section">
+        <div class="sh-sec-label" data-i18n="shCatTitle">Breakdown by category</div>
+        <div class="sh-donut-row">
+          <div class="sh-donut-wrap">
+            <svg id="shm-donut" class="sh-donut" viewBox="0 0 120 120" aria-hidden="true"></svg>
+            <div class="sh-donut-center">
+              <span class="sh-donut-num" id="shm-live-total">0</span>
+              <span class="sh-donut-cap" data-i18n="shLiveCap">live</span>
+            </div>
+          </div>
+          <ul id="shm-legend" class="sh-legend"></ul>
+        </div>
+        <p id="shm-empty-note" class="sh-empty-note hidden" data-i18n="shEmptyNote"></p>
+      </div>
+      <div class="sh-modal-section">
+        <div class="sh-sec-head">
+          <div id="shm-hist-title" class="sh-sec-label" data-i18n="shWeekTitle">Last 7 days</div>
+          <div id="shm-hist-readout" class="sh-hist-readout"></div>
+        </div>
+        <div id="shm-hist" class="sh-hist" role="img" aria-label="Last 7 days activity"></div>
+      </div>
+      <div class="sh-modal-section" id="shm-hosts-sec">
+        <div class="sh-sec-label" data-i18n="shTopHosts">Top blocked domains</div>
+        <ul id="shm-hosts" class="sh-hosts"></ul>
+      </div>
+      <div class="sh-alltime-strip">
+        <span class="sh-alltime-lbl" data-i18n="shRangeAll">All time</span>
+        <span class="sh-alltime-vals" id="shm-alltime-vals">0 · 0 B · 0s</span>
+      </div>
+      <div class="sh-modal-foot">
+        <button id="shm-open-opts" class="btn ghost" type="button" data-i18n="shieldsSettings">Configure tracker statistics</button>
+      </div>
+    </div>
+  </dialog>
+
   <script src="shared.js"></script>
   <script src="toast.js"></script>
-  <script src="start.js"></script>
+  <script src="start.js?v=0.32.0"></script>
 </body>
 </html>

@@ -1,0 +1,23 @@
+{
+  "extDescription": {
+    "message": "Sora — ruhige Glassmorphism-Browser-Suite für Firefox: Spaces & Container, eigene Startseite, adaptive Seiten-Themes (YouTube, Drive, Gemini, Gmail, GitHub, Reddit, Facebook, Instagram, Google, Wikipedia), Befehlsleiste, Mini-Player, 600-%-Lautstärkeregler, Notizen & Boosts."
+  },
+  "cmdMenu": {
+    "message": "Sora-Menü öffnen"
+  },
+  "cmdPalette": {
+    "message": "Befehlsleiste öffnen"
+  },
+  "cmdNextSpace": {
+    "message": "Nächster Space"
+  },
+  "cmdPrevSpace": {
+    "message": "Vorheriger Space"
+  },
+  "cmdNote": {
+    "message": "Notiz zu dieser Seite"
+  },
+  "cmdCopyUrl": {
+    "message": "Adresse der aktuellen Seite kopieren"
+  }
+}

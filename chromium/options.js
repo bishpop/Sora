@@ -645,7 +645,7 @@ browser.storage.onChanged.addListener((c, area) => {
   if (area && area !== "local") return;
   if (c.archiveList) renderArchive();
   if (c.spaces && JSON.stringify(c.spaces.newValue) !== JSON.stringify(S.spaces)) { S.spaces = c.spaces.newValue || []; renderSpaces(); }
-  if (c.shieldStats || c.widgets || c.tabFavicon || c.shieldsStyle || c.shieldsSize || c.shieldsAlpha || c.shieldsBlur || c.shieldsBorder || c.shieldsShowTitle) renderShieldsSettings();
+  if (c.shieldStats || c.widgets || c.tabFavicon || c.shieldsStyle || c.shieldsRange || c.shieldsSize || c.shieldsAlpha || c.shieldsBlur || c.shieldsBorder || c.shieldsShowTitle) renderShieldsSettings();
   if (c.notes) renderNotes();
   if (c.boosts) renderBoosts();
   let col = false;
@@ -1232,10 +1232,24 @@ function formatShieldTime(ms, lang) {
   return rem ? `${h}h ${rem}m` : `${h}h`;
 }
 
+const DEFAULT_TAB_FAVICON = "icons/icon48.png";
+
 function emojiToFavUrlOpt(emoji) {
-  const clean = String(emoji || "").trim().replace(/[<>&"']/g, "");
+  const clean = String(emoji || "").trim();
   if (!clean) return "";
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="48">${clean}</text></svg>`;
+  try {
+    const size = 64, c = document.createElement("canvas");
+    c.width = size; c.height = size;
+    const ctx = c.getContext("2d");
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = '50px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+    ctx.fillText(clean, size / 2, size / 2 + 3);
+    const png = c.toDataURL("image/png");
+    if (png && png.startsWith("data:image/png")) return png;
+  } catch {}
+  const safe = clean.replace(/[<>&"']/g, "");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="48">${safe}</text></svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 function resizeFavFileOpt(file) {
@@ -1278,7 +1292,7 @@ function syncQuickMirror(patch) {
 }
 
 let shStyleState = {
-  shieldsStyle: "glass", shieldsSize: "m", shieldsAlpha: 52,
+  shieldsStyle: "glass", shieldsRange: "all", shieldsSize: "m", shieldsAlpha: 52,
   shieldsBlur: 18, shieldsBorder: true, shieldsShowTitle: true,
 };
 
@@ -1287,7 +1301,7 @@ async function renderTabFaviconOpt() {
   if (!prev) return;
   try {
     const { tabFavicon = "" } = await browser.storage.local.get({ tabFavicon: "" });
-    prev.src = tabFavicon || "icons/star.svg";
+    prev.src = tabFavicon || DEFAULT_TAB_FAVICON;
   } catch {}
 }
 
@@ -1299,7 +1313,7 @@ async function renderShieldsSettings() {
     const [stored, snap] = await Promise.all([
       browser.storage.local.get({
         widgets: null,
-        shieldsStyle: "glass", shieldsSize: "m", shieldsAlpha: 52,
+        shieldsStyle: "glass", shieldsRange: "all", shieldsSize: "m", shieldsAlpha: 52,
         shieldsBlur: 18, shieldsBorder: true, shieldsShowTitle: true,
       }),
       browser.runtime.sendMessage({ type: "flow-shields-get" }).catch(() => null),
@@ -1308,6 +1322,7 @@ async function renderShieldsSettings() {
     cb.checked = !widgets || widgets.shields !== false;
     shStyleState = {
       shieldsStyle: stored.shieldsStyle || "glass",
+      shieldsRange: stored.shieldsRange || "all",
       shieldsSize: stored.shieldsSize || "m",
       shieldsAlpha: Number.isFinite(+stored.shieldsAlpha) ? +stored.shieldsAlpha : 52,
       shieldsBlur: Number.isFinite(+stored.shieldsBlur) ? +stored.shieldsBlur : 18,
@@ -1315,6 +1330,7 @@ async function renderShieldsSettings() {
       shieldsShowTitle: stored.shieldsShowTitle !== false,
     };
     $("sp-sh-style")?.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.value === shStyleState.shieldsStyle));
+    $("sp-sh-range")?.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.value === shStyleState.shieldsRange));
     $("sp-sh-size")?.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.value === shStyleState.shieldsSize));
     if ($("sp-sh-alpha")) { $("sp-sh-alpha").value = shStyleState.shieldsAlpha; $("sp-sh-alpha-val").textContent = `${shStyleState.shieldsAlpha}%`; }
     if ($("sp-sh-blur")) { $("sp-sh-blur").value = shStyleState.shieldsBlur; $("sp-sh-blur-val").textContent = `${shStyleState.shieldsBlur}px`; }
@@ -1363,7 +1379,7 @@ function setupStartpage() {
       if (url) localStorage.setItem("sora-tab-favicon", url);
       else localStorage.removeItem("sora-tab-favicon");
     } catch {}
-    if ($("sp-tabfav-prev")) $("sp-tabfav-prev").src = url || "icons/star.svg";
+    if ($("sp-tabfav-prev")) $("sp-tabfav-prev").src = url || DEFAULT_TAB_FAVICON;
     flashSaved();
   };
   $("sp-tabfav-file")?.addEventListener("change", async (e) => {
@@ -1395,6 +1411,7 @@ function setupStartpage() {
     flashSaved();
   };
   if ($("sp-sh-style")) segmented("sp-sh-style", () => shStyleState.shieldsStyle, (v) => saveShOpt("shieldsStyle", v));
+  if ($("sp-sh-range")) segmented("sp-sh-range", () => shStyleState.shieldsRange, (v) => saveShOpt("shieldsRange", v));
   if ($("sp-sh-size")) segmented("sp-sh-size", () => shStyleState.shieldsSize, (v) => saveShOpt("shieldsSize", v));
   $("sp-sh-alpha")?.addEventListener("input", (e) => {
     const v = +e.target.value;

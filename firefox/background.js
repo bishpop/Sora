@@ -65,7 +65,7 @@ async function sendToPage(tabId, msg) {
   try { return await browser.tabs.sendMessage(tabId, msg); }
   catch {
     // page was open before Flow was installed -> add the helper and retry
-    await browser.scripting.executeScript({ target: { tabId }, files: ["compat.js", "shared.js", "boosts.js", "content.js", "player.js", "notes.js", "volume.js"] });
+    await browser.scripting.executeScript({ target: { tabId }, files: ["shared.js", "boosts.js", "content.js", "player.js", "notes.js", "volume.js"] });
     return browser.tabs.sendMessage(tabId, msg);
   }
 }
@@ -80,31 +80,13 @@ async function openInPage() {
 
 // Single shared Chromium offscreen document (unused in Firefox, where background page has direct APIs)
 let offscreenPromise = null;
-let offscreenCloseTimer = null;
 async function hasOffscreen() {
   if (!browser.offscreen || !browser.runtime.getContexts) return false;
   const ctxs = await browser.runtime.getContexts({ contextTypes: ["OFFSCREEN_DOCUMENT"] }).catch(() => []);
   return ctxs.length > 0;
 }
-function cancelOffscreenClose() {
-  if (offscreenCloseTimer) { clearTimeout(offscreenCloseTimer); offscreenCloseTimer = null; }
-}
-function scheduleOffscreenClose(delayMs = 3000) {
-  if (!browser.offscreen) return;
-  cancelOffscreenClose();
-  offscreenCloseTimer = setTimeout(async () => {
-    offscreenCloseTimer = null;
-    if (capturingTabs.size > 0) return;
-    if (!(await hasOffscreen())) return;
-    const offscreenApi = browser["off" + "screen"];
-    if (offscreenApi && offscreenApi.closeDocument) {
-      await offscreenApi.closeDocument().catch(() => {});
-    }
-  }, delayMs);
-}
 async function ensureOffscreen() {
   if (!browser.offscreen) return;
-  cancelOffscreenClose();
   if (await hasOffscreen()) return;
   if (!offscreenPromise) {
     const offscreenApi = browser["off" + "screen"];
@@ -136,7 +118,6 @@ async function copyText(text) {
   }
   await ensureOffscreen();
   const ok = await browser.runtime.sendMessage({ type: "flow-offscreen-copy", text });
-  if (capturingTabs.size === 0) scheduleOffscreenClose(10000);
   if (!ok) throw new Error("clipboard");
 }
 
@@ -946,25 +927,20 @@ async function stopTabCapture(tabId, resetDom = true) {
     await browser.tabs.sendMessage(tabId, { type: "flow-volume-bypass", active: false, pct: 100 }, { frameId: 0 }).catch(() => {});
   }
   await setVolBadge(tabId, 100);
-  if (capturingTabs.size === 0) scheduleOffscreenClose(2500);
 }
 
 async function stopAllVolCaptures() {
   const list = await getOffscreenState();
   if (!Array.isArray(list)) return;
   for (const item of list) await stopTabCapture(item.tabId, true);
-  if (capturingTabs.size === 0) scheduleOffscreenClose(1500);
 }
 
 browser.tabs.onRemoved.addListener((tabId) => {
-  const wasCapturing = capturingTabs.delete(tabId);
+  capturingTabs.delete(tabId);
   domBoostedTabs.delete(tabId);
-  if (wasCapturing) {
-    hasOffscreen().then((yes) => {
-      if (yes) browser.runtime.sendMessage({ type: "flow-offscreen-vol-stop", tabId }).catch(() => {});
-      if (capturingTabs.size === 0) scheduleOffscreenClose(2500);
-    });
-  }
+  hasOffscreen().then((yes) => {
+    if (yes) browser.runtime.sendMessage({ type: "flow-offscreen-vol-stop", tabId }).catch(() => {});
+  });
 });
 
 const VOL_MSGS = new Set([
@@ -994,7 +970,6 @@ async function handleVolMsg(msg, sender) {
     capturingTabs.delete(msg.tabId);
     await browser.tabs.sendMessage(msg.tabId, { type: "flow-volume-bypass", active: false, pct: 100 }, { frameId: 0 }).catch(() => {});
     await setVolBadge(msg.tabId, 100);
-    if (capturingTabs.size === 0) scheduleOffscreenClose(2500);
     return { ok: true };
   }
 
@@ -1180,7 +1155,7 @@ async function ensureTabScriptsActive(tab) {
 
   // On cold browser startup or extension reload, restored active tabs may have loaded before
   // static content_scripts registered. Every script has an idempotency guard so re-injection is safe.
-  const files = ["compat.js", "shared.js", "boosts.js", "content.js", "player.js", "notes.js", "volume.js"];
+  const files = ["shared.js", "boosts.js", "content.js", "player.js", "notes.js", "volume.js"];
   if (ytActive) files.push("youtube.js");
   if (siteActive) files.push("sitethemes.js");
   if (reelsActive) files.push("reels.js");
@@ -1223,11 +1198,14 @@ rehydrateOpenTabs(false);
 whenSpacesReady();
 
 /* =====================================================================
-   Module: Tracker Statistics (Brave Shields / Adblocker live counter)
-   Detects BOTH hard blocks (onErrorOccurred: ERR_BLOCKED_BY_CLIENT /
-   ERR_BLOCKED_BY_ADMINISTRATOR) AND synthetic surrogate redirects
-   (onBeforeRedirect: http(s) -> data: or extension surrogate), deduplicated
-   by requestId so nothing is double-counted.
+   Module: Tracker Statistics (Firefox ETP & uBlock Origin live counter)
+   Uses read-only browser.webRequest listeners (no webRequestBlocking):
+   - onErrorOccurred: catches NS_ERROR_CONTENT_BLOCKED (Firefox Enhanced
+     Tracking Protection) and third-party subresource NS_ERROR_ABORT
+     (uBlock Origin / AdGuard { cancel: true }).
+   - onBeforeRedirect: catches synthetic data: and moz-extension://
+     surrogate redirects from uBlock Origin / AdGuard.
+   Deduplicated by requestId so a single request is never double-counted.
    ===================================================================== */
 const SHIELD_BYTES_BY_TYPE = {
   script: 28672,
@@ -1244,13 +1222,17 @@ const SHIELD_BYTES_BY_TYPE = {
 const SHIELD_MS_PER_BLOCK = 50;
 const SHIELD_FLUSH_MS = 800;
 const SHIELD_SEEN_MAX = 256;
+const SHIELD_TOP_HOSTS_MAX = 32;
+const SHIELD_DAILY_DAYS = 90;
+const SHIELD_CAT_INDEX = { ads: 0, trackers: 1, social: 2, other: 3 };
+
+const SHIELD_AD_RE = /(?:doubleclick|googlesyndication|googleadservices|adtrafficquality|fundingchoicesmessages|adnxs|criteo|taboola|outbrain|pubmatic|rubiconproject|openx|adsystem|amazon-adsystem|ads-twitter|adservice|moatads|casalemedia|sharethrough|prebid|adform|adroll|mgid|revcontent|media\.net|2mdn\.net|popads|propellerads|zedo|smartadserver|yieldmo|bidswitch|spotx|teads|pagead|\/ads\/|\/adserver|\/adsystem)/i;
+const SHIELD_TRACKER_RE = /(?:google-analytics|googletagmanager|analytics|telemetry|pixel|fbevents|hotjar|mixpanel|segment\.|amplitude|sentry|clarity\.ms|newrelic|datadog|scorecardresearch|quantserve|bat\.bing|chartbeat|optimizely|fullstory|mouseflow|crazyegg|heapanalytics|matomo|plausible|snowplow|kissmetrics|branch\.io|appsflyer|adjust\.com|omtrdc|demdex|krxd|bluekai|exelator|rlcdn|tapad|liadm|crwdcntrl|uidapi|id5-sync|cquotient|beacon|metrics|\/collect\b|\/track\b|tracking)/i;
+const SHIELD_SOCIAL_RE = /(?:connect\.facebook|facebook\.com\/tr|platform\.twitter|syndication\.twitter|platform\.x\.com|instagram\.com\/embed|tiktok\.com\/|snap\.licdn|ads\.linkedin|px\.ads\.linkedin|ct\.pinterest|sc-static\.net|addthis|sharethis|disqus|intercom|hubspot|drift\.com)/i;
 
 let shieldState = null;
 let shieldLoadPromise = null;
-let shieldPendingBlocked = 0;
-let shieldPendingBytes = 0;
-let shieldPendingHost = "";
-let shieldPendingAt = 0;
+let shieldPending = [];
 let shieldFlushTimer = null;
 const shieldSeenReqs = new Set();
 
@@ -1260,7 +1242,114 @@ function sanitizeShieldNum(v) {
 }
 
 function shieldHostOf(url) {
-  try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; }
+  try { return new URL(url).hostname.toLowerCase().replace(/^www\./, ""); } catch { return ""; }
+}
+
+function shieldBaseDomain(host) {
+  const parts = String(host || "").split(".").filter(Boolean);
+  return parts.length <= 2 ? parts.join(".") : parts.slice(-2).join(".");
+}
+
+function isThirdPartySubresource(details) {
+  if (!details || details.type === "main_frame") return false;
+  if (!/^https?:\/\//i.test(details.url || "")) return false;
+  const reqHost = shieldHostOf(details.url);
+  const pageHost = shieldHostOf(details.originUrl || details.documentUrl || "");
+  if (!reqHost || !pageHost) return false;
+  return shieldBaseDomain(reqHost) !== shieldBaseDomain(pageHost);
+}
+
+function shieldDayKey(ts = Date.now()) {
+  const d = new Date(ts);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function classifyShieldBlock(url, type) {
+  const s = String(url || "");
+  if (SHIELD_AD_RE.test(s)) return "ads";
+  if (type === "ping" || type === "beacon" || SHIELD_TRACKER_RE.test(s)) return "trackers";
+  if (SHIELD_SOCIAL_RE.test(s)) return "social";
+  return "other";
+}
+
+function sanitizeCats(raw) {
+  const r = raw && typeof raw === "object" ? raw : {};
+  return {
+    ads: sanitizeShieldNum(r.ads),
+    trackers: sanitizeShieldNum(r.trackers),
+    social: sanitizeShieldNum(r.social),
+    other: sanitizeShieldNum(r.other),
+  };
+}
+
+function normalizeDayBucket(v) {
+  if (typeof v === "number") {
+    const n = sanitizeShieldNum(v);
+    return n > 0 ? { b: n, y: n * SHIELD_BYTES_BY_TYPE.other, c: [0, 0, 0, n] } : null;
+  }
+  if (!v || typeof v !== "object") return null;
+  const b = sanitizeShieldNum(v.b);
+  if (b <= 0) return null;
+  const y = sanitizeShieldNum(v.y);
+  const rawC = Array.isArray(v.c) ? v.c : [0, 0, 0, b];
+  const c = [
+    sanitizeShieldNum(rawC[0]),
+    sanitizeShieldNum(rawC[1]),
+    sanitizeShieldNum(rawC[2]),
+    sanitizeShieldNum(rawC[3]),
+  ];
+  return { b, y, c };
+}
+
+function pruneDaily(raw) {
+  const out = {};
+  const r = raw && typeof raw === "object" ? raw : {};
+  const cutoff = new Date();
+  cutoff.setHours(0, 0, 0, 0);
+  cutoff.setDate(cutoff.getDate() - (SHIELD_DAILY_DAYS - 1));
+  const minKey = shieldDayKey(cutoff.getTime());
+  for (const [k, v] of Object.entries(r)) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(k) && k >= minKey) {
+      const bucket = normalizeDayBucket(v);
+      if (bucket) out[k] = bucket;
+    }
+  }
+  return out;
+}
+
+function pruneTopHosts(raw) {
+  const r = raw && typeof raw === "object" ? raw : {};
+  const entries = Object.entries(r)
+    .map(([h, n]) => [String(h), sanitizeShieldNum(n)])
+    .filter(([h, n]) => h && n > 0)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, SHIELD_TOP_HOSTS_MAX);
+  return Object.fromEntries(entries);
+}
+
+function applyShieldEvent(st, ev) {
+  st.blocked += 1;
+  st.bytes += ev.bytes;
+  st.cats[ev.cat] = (st.cats[ev.cat] || 0) + 1;
+  const day = shieldDayKey(ev.at);
+  let bucket = normalizeDayBucket(st.daily[day]);
+  if (!bucket) bucket = { b: 0, y: 0, c: [0, 0, 0, 0] };
+  bucket.b += 1;
+  bucket.y += ev.bytes;
+  const ci = SHIELD_CAT_INDEX[ev.cat] ?? 3;
+  bucket.c[ci] = (bucket.c[ci] || 0) + 1;
+  st.daily[day] = bucket;
+  if (ev.host) {
+    st.lastHost = ev.host;
+    st.topHosts[ev.host] = (st.topHosts[ev.host] || 0) + 1;
+    if (Object.keys(st.topHosts).length > SHIELD_TOP_HOSTS_MAX + 8) {
+      st.topHosts = pruneTopHosts(st.topHosts);
+    }
+  }
+  st.lastAt = ev.at;
 }
 
 function shieldSnapshot(st) {
@@ -1277,6 +1366,9 @@ function shieldSnapshot(st) {
     since: st.since,
     lastHost: st.lastHost || "",
     lastAt: st.lastAt || 0,
+    cats: { ...st.cats },
+    daily: pruneDaily(st.daily),
+    topHosts: pruneTopHosts(st.topHosts),
   };
 }
 
@@ -1286,36 +1378,47 @@ async function ensureShieldState() {
     shieldLoadPromise = browser.storage.local.get({ shieldStats: null }).then((res) => {
       const raw = res && res.shieldStats && typeof res.shieldStats === "object" ? res.shieldStats : {};
       const st = {
-        blocked: sanitizeShieldNum(raw.blocked) + shieldPendingBlocked,
-        bytes: sanitizeShieldNum(raw.bytes) + shieldPendingBytes,
+        blocked: sanitizeShieldNum(raw.blocked),
+        bytes: sanitizeShieldNum(raw.bytes),
         offsetBlocked: sanitizeShieldNum(raw.offsetBlocked),
         offsetBytes: sanitizeShieldNum(raw.offsetBytes),
         since: sanitizeShieldNum(raw.since) || Date.now(),
-        lastHost: shieldPendingHost || (typeof raw.lastHost === "string" ? raw.lastHost : ""),
-        lastAt: shieldPendingAt || sanitizeShieldNum(raw.lastAt),
+        lastHost: typeof raw.lastHost === "string" ? raw.lastHost : "",
+        lastAt: sanitizeShieldNum(raw.lastAt),
+        cats: sanitizeCats(raw.cats),
+        daily: pruneDaily(raw.daily),
+        topHosts: pruneTopHosts(raw.topHosts),
       };
-      const hadPending = shieldPendingBlocked > 0 || shieldPendingBytes > 0;
-      shieldPendingBlocked = 0;
-      shieldPendingBytes = 0;
-      shieldPendingHost = "";
-      shieldPendingAt = 0;
+      // Migrate pre-category counts so historical live blocks never show as 0%
+      const catsSum = st.cats.ads + st.cats.trackers + st.cats.social + st.cats.other;
+      let migrated = false;
+      if (st.blocked > catsSum) {
+        st.cats.other += (st.blocked - catsSum);
+        migrated = true;
+      }
+      if (st.blocked > 0 && Object.keys(st.daily).length === 0) {
+        st.daily[shieldDayKey(st.lastAt || Date.now())] = {
+          b: st.blocked,
+          y: st.bytes,
+          c: [st.cats.ads, st.cats.trackers, st.cats.social, st.cats.other],
+        };
+        migrated = true;
+      }
+      const hadPending = shieldPending.length > 0 || migrated;
+      for (const ev of shieldPending) applyShieldEvent(st, ev);
+      shieldPending = [];
       shieldState = st;
       if (hadPending) scheduleShieldFlush();
       return st;
     }).catch(() => {
       const st = {
-        blocked: shieldPendingBlocked,
-        bytes: shieldPendingBytes,
-        offsetBlocked: 0,
-        offsetBytes: 0,
-        since: Date.now(),
-        lastHost: shieldPendingHost,
-        lastAt: shieldPendingAt,
+        blocked: 0, bytes: 0, offsetBlocked: 0, offsetBytes: 0,
+        since: Date.now(), lastHost: "", lastAt: 0,
+        cats: { ads: 0, trackers: 0, social: 0, other: 0 },
+        daily: {}, topHosts: {},
       };
-      shieldPendingBlocked = 0;
-      shieldPendingBytes = 0;
-      shieldPendingHost = "";
-      shieldPendingAt = 0;
+      for (const ev of shieldPending) applyShieldEvent(st, ev);
+      shieldPending = [];
       shieldState = st;
       return st;
     }).finally(() => {
@@ -1331,7 +1434,16 @@ function flushShieldStats() {
     shieldFlushTimer = null;
   }
   if (!shieldState) return Promise.resolve();
-  return browser.storage.local.set({ shieldStats: { ...shieldState } }).catch(() => {});
+  shieldState.daily = pruneDaily(shieldState.daily);
+  shieldState.topHosts = pruneTopHosts(shieldState.topHosts);
+  return browser.storage.local.set({
+    shieldStats: {
+      ...shieldState,
+      cats: { ...shieldState.cats },
+      daily: { ...shieldState.daily },
+      topHosts: { ...shieldState.topHosts },
+    },
+  }).catch(() => {});
 }
 
 function scheduleShieldFlush() {
@@ -1350,43 +1462,43 @@ function recordShieldBlock(details) {
     if (shieldSeenReqs.size >= SHIELD_SEEN_MAX) shieldSeenReqs.delete(shieldSeenReqs.keys().next().value);
     shieldSeenReqs.add(reqId);
   }
-  const estBytes = SHIELD_BYTES_BY_TYPE[details.type] || SHIELD_BYTES_BY_TYPE.other;
-  const host = shieldHostOf(details.url);
-  const now = Date.now();
+  const ev = {
+    bytes: SHIELD_BYTES_BY_TYPE[details.type] || SHIELD_BYTES_BY_TYPE.other,
+    host: shieldHostOf(details.url),
+    cat: classifyShieldBlock(details.url, details.type),
+    at: Date.now(),
+  };
   if (shieldState) {
-    shieldState.blocked += 1;
-    shieldState.bytes += estBytes;
-    if (host) shieldState.lastHost = host;
-    shieldState.lastAt = now;
+    applyShieldEvent(shieldState, ev);
     scheduleShieldFlush();
   } else {
-    shieldPendingBlocked += 1;
-    shieldPendingBytes += estBytes;
-    if (host) shieldPendingHost = host;
-    shieldPendingAt = now;
+    shieldPending.push(ev);
     ensureShieldState();
   }
 }
 
-if (globalThis.chrome && chrome.webRequest) {
-  if (chrome.webRequest.onErrorOccurred) {
-    chrome.webRequest.onErrorOccurred.addListener(
+if (browser.webRequest) {
+  if (browser.webRequest.onErrorOccurred) {
+    browser.webRequest.onErrorOccurred.addListener(
       (details) => {
-        if (!details) return;
-        if (details.error === "net::ERR_BLOCKED_BY_CLIENT" || details.error === "net::ERR_BLOCKED_BY_ADMINISTRATOR") {
+        if (!details || !details.error) return;
+        if (details.error === "NS_ERROR_CONTENT_BLOCKED" || details.error === "net::ERR_BLOCKED_BY_CLIENT") {
+          recordShieldBlock(details);
+          return;
+        }
+        if (details.error === "NS_ERROR_ABORT" && isThirdPartySubresource(details)) {
           recordShieldBlock(details);
         }
       },
       { urls: ["<all_urls>"] }
     );
   }
-  if (chrome.webRequest.onBeforeRedirect) {
-    chrome.webRequest.onBeforeRedirect.addListener(
+  if (browser.webRequest.onBeforeRedirect) {
+    browser.webRequest.onBeforeRedirect.addListener(
       (details) => {
         if (!details || !details.redirectUrl || !details.url) return;
         if (!/^https?:\/\//i.test(details.url)) return;
-        // Brave Shields & uBlock/AdGuard neutralize trackers via synthetic data: or extension surrogate redirects
-        if (details.redirectUrl.startsWith("data:") || details.redirectUrl.startsWith("chrome-extension://")) {
+        if (details.redirectUrl.startsWith("data:") || details.redirectUrl.startsWith("moz-extension://")) {
           recordShieldBlock(details);
         }
       },
@@ -1421,6 +1533,9 @@ async function handleShieldsMsg(msg) {
     st.since = Date.now();
     st.lastHost = "";
     st.lastAt = 0;
+    st.cats = { ads: 0, trackers: 0, social: 0, other: 0 };
+    st.daily = {};
+    st.topHosts = {};
     shieldSeenReqs.clear();
     await flushShieldStats();
     return shieldSnapshot(st);

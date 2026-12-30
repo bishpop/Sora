@@ -18,12 +18,21 @@
   let cached = null;
   try { cached = localStorage.getItem(FLAG); } catch {}
 
-  // Apply custom New Tab favicon synchronously at 0 ms (prevents star icon flash)
+  // Apply custom New Tab favicon synchronously at 0 ms by replacing <link rel="icon">
+  // (replacing the node instead of mutating .href ensures Firefox Gecko's LinkHandler keeps it)
   try {
     const customFav = localStorage.getItem("sora-tab-favicon");
     if (customFav) {
-      const link = document.getElementById("tab-favicon") || document.querySelector('link[rel="icon"]');
-      if (link) link.href = customFav;
+      const head = document.head || document.documentElement;
+      document.querySelectorAll('link[rel~="icon"]').forEach((n) => n.remove());
+      const link = document.createElement("link");
+      link.id = "tab-favicon";
+      link.rel = "icon";
+      const m = /^data:([^;,]+)/i.exec(customFav);
+      if (m) link.type = m[1];
+      link.href = customFav;
+      head.append(link);
+      window.__soraAppliedFav = customFav;
     }
   } catch {}
 

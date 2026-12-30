@@ -1,0 +1,23 @@
+{
+  "extDescription": {
+    "message": "Sora — calm glassmorphism browser suite for Firefox: spaces & containers, custom start page, adaptive site themes (YouTube, Drive, Gemini, Gmail, GitHub, Reddit, Facebook, Instagram, Google, Wikipedia), command bar, mini-player, 600% volume booster, notes & boosts."
+  },
+  "cmdMenu": {
+    "message": "Open the Sora menu"
+  },
+  "cmdPalette": {
+    "message": "Open the command bar"
+  },
+  "cmdNextSpace": {
+    "message": "Next space"
+  },
+  "cmdPrevSpace": {
+    "message": "Previous space"
+  },
+  "cmdNote": {
+    "message": "Note for this page"
+  },
+  "cmdCopyUrl": {
+    "message": "Copy the address of the current page"
+  }
+}
