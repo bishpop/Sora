@@ -1,72 +1,84 @@
-# WR-Flow (Windrad Flow for Chromium)
+# Sora
 
-A modular Zen / Arc-inspired browser toolkit for **Chromium-based browsers** (**Vivaldi, Brave, Chrome, Edge, Opera**), styled with a unified frosted glassmorphism UI and shared themes.
+Sora (`v0.30.0`) is a modular Manifest V3 extension for Chromium browsers (Brave, Helium, Vivaldi, Chrome, Edge, Opera). It brings together a custom start page, adaptive themes for common web apps, a floating command bar, a mini-player, tab audio boosting up to 600%, host-locked pinned tabs, page notes, and per-site tweaks under one shared theme system.
 
-Every feature is an independent module you can toggle on or off in the settings — disabled modules do not run.
+Every module can be switched off in the settings. Disabled modules stay dormant instead of running background loops or injecting scripts.
 
-## Modules
+## What it does
 
-| Module | What it does |
-|---|---|
-| **Command bar** | Floating quick-switcher for open tabs, bookmarks, history, commands (`>`) and web search |
-| **Toolbar menu** | Compact glass popup with search, now playing, page actions, volume booster, spaces and archive |
-| **Themes** | Built-in dark & light themes (*Windrad*, *Aurora*, *Lavender Night*, *Ember*, *Deep Sea*, *Cherry Blossom*, *Graphite*, *Warm Dark*, *Soft Night*, *Lavender Mist*, *Paper*) plus custom theme editor |
-| **Optional Start Page** | Built-in *Windrad Start* (clock, quick links, notes, to-do, custom background) — toggleable, leaves browser default new tab untouched when off |
-| **YouTube** | Hide distractions (Shorts + Shorts→Watch redirect, comments, sidebar, feed, endcards, live chat), custom theme colors & frosted glass, quality lock, start volume, right-click + wheel volume |
-| **YouTube Music** | Dedicated, independent glassmorphism theme for `music.youtube.com` with adjustable blur strength (8–36 px), seamless backdrop, glass chips/hover cards, start volume and right-click + wheel volume |
-| **Instagram & Facebook Reels** | Floating 2-tier glass timeline scrubber on Instagram (seek, playback speed 0.5×–2×, `←/→` ±5 s, auto-hides behind dialogs/share overlays) + right-click + wheel volume & permanent per-site sound lock across replays |
-| **Volume Control (up to 600 %)** | Per-tab volume booster with Web Audio soft-limiter, automatic Tab-Boost fallback for DRM/cross-origin media, per-site memory and unified glass Volume HUD |
-| **Host-Locked Pinned Tabs** | Keeps pinned tabs on their home host while external links, bookmarks or `Ctrl + L` navigations open in a fresh tab; optional close-protection, auth/SSO passthrough and tab hibernation |
-| **Mini Player** | Floating corner player whenever another tab plays audio (*Tiny*, *Minimal*, *With cover*), draggable, adaptive cover colors, Document Picture-in-Picture / mini video window for YouTube |
-| **Boosts & Dark Mode** | Per-site element zapper, font/size/hue/saturation tweaks, custom CSS, plus global automatic dark mode for light sites |
-| **Notes per Page** | Site-wide or page-specific glass sticky notes (`Alt`-free hotkey configurable) |
-| **Auto-Archive Tabs** | Automatically archives inactive tabs after a chosen timeout (excluding pinned, active and optionally audible tabs) |
-| **Spaces** | Group tabs into named color/emoji spaces with quick switching |
-| **Clean Copy Link** | Copies the current URL with tracking parameters stripped and shows a glass favicon toast |
+### Start page and Tracker Statistics
+- Optional New Tab replacement (`Sora Start`) with a draggable clock, greeting, quick-switch search bar (7 search engines), categorized quick links with local favicon caching, sticky notes, and a to-do list.
+- Eight shortcut layouts (`Glass`, `Dock`, `Pill`, `Bento`, `Elevated`, `Solid`, `Outline`, `Minimal`) plus eight tile shapes, adjustable background opacity, blur, and borders.
+- Custom New Tab favicon support: upload your own `.png`, `.ico`, `.svg`, or `.webp` image (or enter an emoji) to replace the default tab icon with zero flash on load.
+- Live **Tracker Statistics** widget for Chromium/Brave: counts trackers and ads blocked by Brave Shields or an adblocker, estimates saved bandwidth and load time, and supports optional starting offsets if you want to carry over existing browser totals. Comes with five widget styles (`Glass`, `Pill`, `Bento`, `Minimal`, `Solid`) plus opacity, blur, size, and title controls.
 
-## Installation (Unpacked MV3 Extension)
+### Adaptive site themes
+Sora applies your active theme palette (built-in dark and light presets or your own custom themes) across major web apps while keeping context menus, popups, and inputs readable:
 
-1. Clone or download this repository:
-   ```bash
-   git clone https://github.com/bishpop/WR-Flow.git
-   ```
-2. Open your browser's extensions page:
-   - **Vivaldi:** `vivaldi://extensions`
-   - **Brave:** `brave://extensions`
-   - **Chrome:** `chrome://extensions`
-   - **Edge:** `edge://extensions`
-3. Enable **Developer mode** (top right).
-4. Click **Load unpacked** and select the cloned repository folder (the folder containing `manifest.json`).
+- **YouTube and YouTube Music**: hide Shorts (or redirect them to normal watch pages), comments, recommendations, feed, endcards, merch shelves, or live chat; lock preferred quality and start volume; right-click + mouse wheel volume control; dedicated glassmorphism styling for `music.youtube.com`.
+- **Social and Search**: adaptive themes for Facebook, Messenger, Instagram, and Google Search, plus a floating video timeline scrubber and right-click + scroll volume control for Instagram and Facebook Reels.
+- **Web apps**: GitHub, Reddit, Google Gemini, NotebookLM, Google Drive, Gmail, and Wikipedia, with an optional auto-adaptive mode and domain exclude list for other websites.
 
-## Default Keyboard Shortcuts
+### Navigation, tabs, and audio
+- **Command bar (`Ctrl + Space`) and toolbar popup (`Alt + Shift + F`)**: search open tabs, bookmarks, history, archived tabs, notes, and browser commands from one bar.
+- **Spaces and Auto-archive**: group tabs into named spaces and automatically archive inactive tabs after a chosen timeout (leaving pinned, active, and optionally audible tabs untouched).
+- **Host-locked pinned tabs**: keep pinned tabs locked to their home domain while opening external links in a new tab, with optional close protection, SSO/login passthrough, and tab hibernation.
+- **Mini-player**: draggable corner player whenever another tab plays audio, with adaptive cover colors and Document Picture-in-Picture support on YouTube.
+- **Volume booster (up to 600%)**: per-tab volume control with a soft limiter, automatic tab-capture fallback for cross-origin or DRM media, and per-site memory. The background offscreen document closes automatically once audio capture stops to free RAM.
+- **Notes, Boosts, Dark mode, and Clean link copy**: site-wide or per-page notes, an element zapper and custom CSS editor, a global dark mode for light sites, and URL copying (`Alt + Shift + C`) that strips tracking parameters like `utm_*`.
 
-Shortcuts can be customized in `chrome://extensions/shortcuts` (or `vivaldi://extensions/shortcuts` / `brave://extensions/shortcuts`):
+## Privacy and data collection
 
-| Action | Default Shortcut |
-|---|---|
-| Open Windrad Flow menu | `Alt + Shift + F` |
-| Open floating command bar | `Ctrl + Space` |
-| Copy cleaned page URL | `Alt + Shift + C` |
-| Toggle note for current page | *(unbound by default)* |
+**Sora does not collect, track, or transmit any user data.**
+
+There is no telemetry, no analytics, no crash reporting, no account system, and no server behind this extension. All settings, custom themes, quick links, uploaded wallpapers and tab favicons, notes, to-do items, archived tabs, and Tracker Statistics totals are stored locally in your browser profile (`chrome.storage.local` and `localStorage`).
+
+The only outbound requests Sora triggers happen directly from your browser as part of normal features:
+
+- **Quick-link favicons**: when you add a shortcut on the Start page, Sora fetches that site's icon (with cookies omitted) so it can display and cache it locally. If the target site blocks direct fetches, it falls back to Google's or DuckDuckGo's public favicon endpoint.
+- **Adaptive mini-player cover color**: if you enable cover-based colors on the Mini-player, Sora fetches the artwork URL of the currently playing media tab so it can sample the main color locally on an `OffscreenCanvas`.
+- **Copy-link toast preview**: when the copy toast is enabled, Sora fetches the active tab's favicon (with cookies omitted) to show it inside the notification.
+- **Web search**: typing a query into the Start page or command bar opens a normal search on whichever search engine you picked.
+- **Tracker Statistics**: reads Chromium's local `webRequest` error and redirect events in memory to count blocked requests and estimate saved bytes and time. Blocked domains and counters never leave your machine.
 
 ## Permissions
 
-Windrad Flow runs **100 % locally** — no telemetry, analytics, or external servers.
-
-| Permission | Purpose |
+| Permission | Why it is requested |
 |---|---|
-| `storage`, `unlimitedStorage` | Save settings, custom themes, notes, boosts and per-site preferences locally |
-| `tabs`, `webNavigation`, `activeTab` | Command bar tab switching, host-locked pinned tabs, hibernation and page actions |
-| `tabCapture`, `offscreen` | Audio Tab-Boost up to 600 % with soft-limiter for protected/cross-origin media |
-| `bookmarks`, `history`, `sessions` | Command bar search and restoring closed/archived tabs |
-| `alarms` | Periodic auto-archive check |
-| `scripting` | Apply boosts, dark mode and UI overlays on active pages |
-| `clipboardWrite` | Copy cleaned page links |
-| `<all_urls>` | Inject enabled page modules (command bar, notes, boosts, volume, pinned-tab link guard) |
+| `storage`, `unlimitedStorage` | Save settings, custom themes, cached favicons, wallpapers, notes, boosts, and local tracker counts. |
+| `tabs`, `webNavigation`, `activeTab` | Switch tabs from the command bar, enforce host-locked pinned tabs, hibernate tabs, and run page actions. |
+| `webRequest` | Read-only listener (`onErrorOccurred` and `onBeforeRedirect`) for local Tracker Statistics counting. |
+| `tabCapture`, `offscreen` | Boost tab audio up to 600% for protected or cross-origin media, and write copied URLs to the clipboard from the MV3 service worker. |
+| `bookmarks`, `history`, `sessions` | Search bookmarks and history in the command bar and restore closed or archived tabs. |
+| `alarms` | Run the periodic auto-archive check when enabled. |
+| `scripting` | Inject enabled page features (boosts, dark mode, overlays) into open tabs. |
+| `clipboardWrite` | Copy cleaned page URLs. |
+| `<all_urls>` | Let enabled content modules (command bar, notes, boosts, adaptive themes, volume control) run on websites you visit. |
+
+## Installation (Unpacked MV3)
+
+1. Clone or download this repository:
+   ```bash
+   git clone https://github.com/bishpop/Sora.git
+   ```
+2. Open your browser's extensions page (`brave://extensions`, `chrome://extensions`, `vivaldi://extensions`, or `edge://extensions`).
+3. Turn on **Developer mode** in the top right.
+4. Click **Load unpacked** and select the cloned `Sora` folder (the folder containing `manifest.json`).
+
+## Default keyboard shortcuts
+
+Shortcuts can be changed anytime on your browser's extension shortcuts page (`chrome://extensions/shortcuts` or `brave://extensions/shortcuts`).
+
+| Action | Default shortcut |
+|---|---|
+| Open Sora menu | `Alt + Shift + F` |
+| Open command bar | `Ctrl + Space` |
+| Copy cleaned page URL | `Alt + Shift + C` |
+| Toggle note for current page | *(unbound by default)* |
 
 ## Languages
 
-English and German (`en`, `de`), switchable directly in Settings → General.
+English and German (`en`, `de`), switchable directly in **Settings -> General**.
 
 ## License
 

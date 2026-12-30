@@ -23,6 +23,10 @@
   let darkAll = false;          // global switch from the settings
   let darkOpts = { ...FLOW_DARK_DEFAULTS }, accent = "#ff7a95";
   let nativeDark = null;        // is the page dark by itself? null = not known yet
+  let themeObserver = null;
+  let bodyThemeObserved = false;
+  let colorSchemeMedia = null;
+  let colorSchemeListener = null;
 
   /* --- is the page already dark? ------------------------------------------
      Looks at the real background of <body> / <html> (our filter doesn't
@@ -79,7 +83,9 @@
     }
   }
   async function checkDark() {
-    if (!flowContextAlive()) return;
+    // This is the expensive path: sample visible page colors and persist the
+    // result. It is only needed for the global dark-mode feature.
+    if (!flowContextAlive() || !modulesOn || !darkAll) return;
     const d = detectDark();
     if (d === null || d === nativeDark) return;
     nativeDark = d;
@@ -92,11 +98,41 @@
   let recheckTimer = null;
   const recheck = () => { clearTimeout(recheckTimer); recheckTimer = setTimeout(checkDark, 250); };
   function watchTheme() {
+    if (!modulesOn || !darkAll) return;
     const opts = { attributes: true, attributeFilter: ["class", "style", "data-theme", "data-color-mode", "data-windrad-dark", "dark", "theme"] };
-    const mo = new MutationObserver(recheck);
-    mo.observe(document.documentElement, opts);
-    if (document.body) mo.observe(document.body, opts);
-    matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", recheck);
+    if (!themeObserver) {
+      themeObserver = new MutationObserver(recheck);
+      themeObserver.observe(document.documentElement, opts);
+    }
+    // The body may not exist yet when the first settings read completes.
+    if (document.body && !bodyThemeObserved) {
+      themeObserver.observe(document.body, opts);
+      bodyThemeObserved = true;
+    }
+    if (!colorSchemeMedia) {
+      colorSchemeMedia = matchMedia("(prefers-color-scheme: dark)");
+      colorSchemeListener = recheck;
+      colorSchemeMedia.addEventListener?.("change", colorSchemeListener);
+    }
+  }
+  function stopWatchingTheme() {
+    themeObserver?.disconnect();
+    themeObserver = null;
+    bodyThemeObserved = false;
+    if (colorSchemeMedia && colorSchemeListener) {
+      colorSchemeMedia.removeEventListener?.("change", colorSchemeListener);
+    }
+    colorSchemeMedia = colorSchemeListener = null;
+    clearTimeout(recheckTimer);
+  }
+  function syncDarkMonitoring() {
+    if (modulesOn && darkAll) {
+      watchTheme();
+      checkDark();
+    } else {
+      stopWatchingTheme();
+      nativeDark = null;
+    }
   }
   function wantDark(b) {
     if (b.dark === "on" || b.dark === true) return true;
@@ -139,17 +175,28 @@
   }
   async function load() {
     if (!flowContextAlive()) return;
-    const { modules = {}, boosts = {}, boostGlobal = {}, darkCache = {}, color1 } =
-      await flowStorageGet(["modules", "boosts", "boostGlobal", "darkCache", "color1"]);
-    modulesOn = !!modules.boosts;
+    const settings = await flowLoad();
+    modulesOn = !!settings.modules.boosts;
+    if (!modulesOn) {
+      // Do not load the potentially large per-site boost and dark-cache maps
+      // when the feature is switched off (the default configuration).
+      darkAll = false;
+      boost = { ...EMPTY };
+      apply();
+      syncDarkMonitoring();
+      return;
+    }
+    const { boosts = {}, boostGlobal = {}, darkCache = {} } =
+      await flowStorageGet(["boosts", "boostGlobal", "darkCache"]);
     darkAll = !!boostGlobal.darkAll;
     darkOpts = { ...FLOW_DARK_DEFAULTS, ...(boostGlobal.dark || {}) };
-    if (/^#[0-9a-f]{3,6}$/i.test(color1 || "")) accent = color1;
+    if (/^#[0-9a-f]{3,6}$/i.test(settings.color1 || "")) accent = settings.color1;
     boost = { ...EMPTY, ...(boosts[host] || {}) };
     if (boost.dark === true) boost.dark = "on";            // older versions stored true / false
     if (boost.dark === false) boost.dark = "auto";
-    if (nativeDark === null && host in darkCache) nativeDark = darkCache[host];
+    if (darkAll && nativeDark === null && host in darkCache) nativeDark = darkCache[host];
     apply();
+    syncDarkMonitoring();
   }
   async function save() {
     const { boosts = {} } = await browser.storage.local.get("boosts");
@@ -159,16 +206,20 @@
     await browser.storage.local.set({ boosts });
   }
   load();
-  browser.storage.onChanged.addListener((c) => {
+  browser.storage.onChanged.addListener((c, area) => {
+    if (area && area !== "local") return;
     if (c.boosts || c.modules || c.boostGlobal || c.color1) load().then(() => panel && syncPanel());
     if ((c.theme || c.customThemes || c.color1 || c.color2) && panel && panel.style) {
       flowLoad().then((st) => { if (panel && panel.style) panel.style.textContent = boostPanelCss(flowThemeTokens(st)); });
     }
   });
   // pages that replace <head> later: put the style back, and check for a dark page
-  document.addEventListener("DOMContentLoaded", () => { apply(); checkDark(); watchTheme(); });
-  window.addEventListener("load", () => { apply(); setTimeout(checkDark, 300); setTimeout(checkDark, 1500); });
-  window.addEventListener("pageshow", () => { load().then(checkDark); });
+  document.addEventListener("DOMContentLoaded", () => { apply(); syncDarkMonitoring(); });
+  window.addEventListener("load", () => {
+    apply();
+    if (modulesOn && darkAll) { setTimeout(checkDark, 300); setTimeout(checkDark, 1500); }
+  });
+  window.addEventListener("pageshow", (e) => { if (e.persisted) load(); });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") apply(); });
 
   /* =====================================================================
@@ -492,7 +543,7 @@
   browser.runtime.onMessage.addListener((m) => {
     if (m && m.type === "flow-reapply") {
       load().then(checkDark);
-      if (!/(^|\.)youtube\.com$/i.test(location.hostname)) return true;
+      if (!/(^|\.)youtube\.com$/i.test(location.hostname)) return Promise.resolve({ ok: true });
       return;
     }
     if (m && m.type === "flow-boost-open") openPanel();

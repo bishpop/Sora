@@ -116,6 +116,16 @@ async function renderPage() {
   if (S.modules.instagram && /(^|\.)instagram\.com$/.test(host)) {
     pill("play", "Instagram", (b) => run({ kind: "cmd", id: "instagram" }, b, false));
   }
+  if (S.modules.facebook && /(^|\.)(facebook\.com|messenger\.com)$/.test(host)) {
+    pill("globe", T("pa_fb"), (b) => run({ kind: "cmd", id: "facebook" }, b, false));
+  }
+  if (S.modules.google && /^(www\.)?google\.(com|de|at|ch|co\.uk|fr|es|it|nl|pl|ca|com\.au|co\.jp|com\.br|se|no|dk|fi|be|pt|cz|ie)$/.test(host)) {
+    pill("search", T("pa_gg"), (b) => run({ kind: "cmd", id: "google" }, b, false));
+  }
+  if (S.modules.webthemes && (/(^|\.)(github\.com|gist\.github\.com|reddit\.com|wikipedia\.org|wiktionary\.org|wikimedia\.org)$/.test(host)
+      || /^(gemini|notebooklm|notebook|drive|mail)\.google\.com$/.test(host))) {
+    pill("globe", T("pa_webtheme"), (b) => run({ kind: "cmd", id: "webthemes" }, b, false));
+  }
   if (tab.pinned) {
     const pinInfo = await browser.runtime.sendMessage({ type: "flow-pinned-info", tabId: tab.id }).catch(() => null);
     if (S.modules.pinned && pinInfo && pinInfo.homeUrl && tab.url !== pinInfo.homeUrl) {

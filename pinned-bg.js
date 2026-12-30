@@ -167,6 +167,7 @@
         }
         if (tab.title && prev.title !== tab.title) { prev.title = tab.title; changed = true; }
         if (tab.favIconUrl && prev.fav !== tab.favIconUrl) { prev.fav = tab.favIconUrl; changed = true; }
+        if (tab.cookieStoreId && prev.cookieStoreId !== tab.cookieStoreId) { prev.cookieStoreId = tab.cookieStoreId; changed = true; }
         if (!prev.homeHost && host) {
           prev.homeHost = host;
           prev.homeUrl = pinnedHomes[host] || url;
@@ -183,6 +184,7 @@
           index: tab.index,
           title: tab.title || "",
           fav: tab.favIconUrl || "",
+          cookieStoreId: tab.cookieStoreId || "",
           discarded: !!tab.discarded,
           pinnedAt: Date.now(),
         };
@@ -349,23 +351,29 @@
 
     const oldKey = String(tabId);
     const savedEntry = pinnedMap[oldKey] ? { ...pinnedMap[oldKey] } : null;
-    const discardedTab = await browser.tabs.discard(tabId).catch(() => null);
-    if (!discardedTab) return { ok: false, error: "discard-failed" };
+    // Note: Firefox's browser.tabs.discard(tabId) resolves to undefined on success, while Chromium returns a Tab.
+    let discardedTab = null;
+    try {
+      discardedTab = await browser.tabs.discard(tabId);
+    } catch {
+      return { ok: false, error: "discard-failed" };
+    }
+    const newId = (discardedTab && typeof discardedTab === "object" && discardedTab.id) ? discardedTab.id : tabId;
 
-    // Handle Chromium builds where discard assigns a new tab ID
+    // Handle builds where discard assigns a new tab ID
     if (savedEntry) {
       savedEntry.discarded = true;
-      if (discardedTab.id !== tabId) {
+      if (newId !== tabId) {
         replacedIds.add(tabId);
         delete pinnedMap[oldKey];
-        pinnedMap[String(discardedTab.id)] = savedEntry;
+        pinnedMap[String(newId)] = savedEntry;
         setTimeout(() => replacedIds.delete(tabId), 5000);
       } else {
         pinnedMap[oldKey] = savedEntry;
       }
       await savePinnedMap();
     }
-    return { ok: true, tabId: discardedTab.id };
+    return { ok: true, tabId: newId };
   }
 
   async function hibernateInactivePinned(windowId) {
@@ -482,6 +490,7 @@
         index: tab.index,
         title: tab.title || "",
         fav: tab.favIconUrl || "",
+        cookieStoreId: tab.cookieStoreId || "",
         discarded: !!tab.discarded,
         pinnedAt: Date.now(),
       };
@@ -595,13 +604,18 @@
     }
 
     try {
-      const recreated = await browser.tabs.create({
+      const createOpts = {
         windowId: removeInfo.windowId,
         index: Math.max(0, entry.index || 0),
         url: restoreUrl,
         pinned: true,
         active: false,
-      });
+      };
+      if (entry.cookieStoreId && entry.cookieStoreId !== "firefox-default" && browser.contextualIdentities) {
+        const okC = await browser.contextualIdentities.get(entry.cookieStoreId).catch(() => null);
+        if (okC) createOpts.cookieStoreId = entry.cookieStoreId;
+      }
+      const recreated = await browser.tabs.create(createOpts);
       pinnedMap[String(recreated.id)] = {
         ...entry,
         windowId: recreated.windowId,

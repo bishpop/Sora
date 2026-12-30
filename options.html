@@ -4,18 +4,32 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>Windrad Flow</title>
+  <title>Sora – Settings</title>
   <link rel="icon" href="icons/icon.svg">
   <link rel="stylesheet" href="options.css">
 </head>
 <body>
-  <main class="panel">
-    <header>
-      <img src="icons/icon.svg" alt="" width="40" height="40">
-      <h1 data-t="settingsTitle"></h1>
-    </header>
-    <div class="layout">
-      <nav id="nav" aria-label="Sections"></nav>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">
+          <img src="icons/icon.svg" alt="" width="22" height="22">
+          <h1 data-t="settingsTitle"></h1>
+          <span id="version-badge" class="ver-tag"></span>
+        </div>
+        <div class="sidebar-search" role="search">
+          <svg class="search-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M20 20l-3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+          <input id="settings-search" type="search" autocomplete="off" spellcheck="false" aria-label="Search settings">
+          <kbd class="search-kbd" aria-hidden="true">/</kbd>
+          <button id="settings-search-clear" class="icon-btn hidden" type="button" aria-label="Clear search">✕</button>
+        </div>
+      </div>
+      <nav id="nav" aria-label="Settings sections"></nav>
+      <footer class="sidebar-foot">
+        <span id="header-meta" class="header-meta"></span>
+      </footer>
+    </aside>
+    <main class="content-pane">
       <div id="pages">
 
     <section id="sec-general">
@@ -54,6 +68,87 @@
       <p class="muted small" data-t="startpageOffNote"></p>
       <div class="row keep-active" style="margin-top:12px">
         <button id="startpage-open" class="btn" type="button" data-t="startpageOpen"></button>
+      </div>
+
+      <h3 data-t="tabFavTitle"></h3>
+      <p class="muted small" data-t="tabFavHint"></p>
+      <div class="row tabfav-opt-row">
+        <span class="tabfav-opt-prev"><img id="sp-tabfav-prev" src="icons/star.svg" alt="" width="20" height="20"></span>
+        <label class="btn file"><span data-t="tabFavUpload"></span><input id="sp-tabfav-file" type="file" accept="image/*,.ico" hidden></label>
+        <input id="sp-tabfav-emoji" class="emoji-opt-in" type="text" maxlength="4" autocomplete="off" placeholder="✨" aria-label="Emoji">
+        <button id="sp-tabfav-reset" class="btn ghost" type="button" data-t="tabFavReset"></button>
+      </div>
+
+      <h3 data-t="shieldsTitle"></h3>
+      <p class="muted small" data-t="shieldsHint"></p>
+      <label class="switch">
+        <input id="sp-shields-on" type="checkbox">
+        <span data-t="shieldsShow"></span>
+      </label>
+      <div class="shields-preview-grid" id="sp-shields-live">
+        <div class="shields-stat">
+          <span class="shields-val accent" id="sp-shields-blocked">0</span>
+          <span class="shields-lbl" data-t="shieldsBlocked"></span>
+        </div>
+        <div class="shields-stat">
+          <span class="shields-val" id="sp-shields-saved">0 B</span>
+          <span class="shields-lbl" data-t="shieldsSaved"></span>
+        </div>
+        <div class="shields-stat">
+          <span class="shields-val" id="sp-shields-time">0s</span>
+          <span class="shields-lbl" data-t="shieldsTime"></span>
+        </div>
+      </div>
+      <p id="sp-shields-status" class="muted small shields-status"></p>
+
+      <div class="field" style="margin-top:16px">
+        <span data-t="shieldsStyleLbl"></span>
+        <div class="segmented" id="sp-sh-style">
+          <button type="button" data-value="glass" data-t="st_glass"></button>
+          <button type="button" data-value="pill" data-t="st_pill"></button>
+          <button type="button" data-value="bento" data-t="st_bento"></button>
+          <button type="button" data-value="minimal" data-t="st_minimal"></button>
+          <button type="button" data-value="solid" data-t="st_solid"></button>
+        </div>
+      </div>
+      <div class="field">
+        <span data-t="shieldsSizeLbl"></span>
+        <div class="segmented" id="sp-sh-size">
+          <button type="button" data-value="s">S</button>
+          <button type="button" data-value="m">M</button>
+          <button type="button" data-value="l">L</button>
+        </div>
+      </div>
+      <div id="sp-sh-surface-opts">
+        <label class="field slider">
+          <span><span data-t="shieldsAlphaLbl"></span> <b id="sp-sh-alpha-val">52%</b></span>
+          <input id="sp-sh-alpha" type="range" min="0" max="100" step="2">
+        </label>
+        <label class="field slider">
+          <span><span data-t="shieldsBlurLbl"></span> <b id="sp-sh-blur-val">18px</b></span>
+          <input id="sp-sh-blur" type="range" min="0" max="30" step="1">
+        </label>
+        <label class="switch"><input id="sp-sh-border" type="checkbox"><span data-t="shieldsBorderLbl"></span></label>
+      </div>
+      <label class="switch"><input id="sp-sh-title" type="checkbox"><span data-t="shieldsTitleLbl"></span></label>
+
+      <div class="field" style="margin-top:16px">
+        <span data-t="shieldsOffsetTitle"></span>
+        <span class="muted small" data-t="shieldsOffsetHint"></span>
+        <div class="shields-offset-row">
+          <label class="shields-input-col">
+            <span class="muted small" data-t="shieldsOffsetBlocked"></span>
+            <input id="sp-shields-off-count" type="number" min="0" step="1" placeholder="0">
+          </label>
+          <label class="shields-input-col">
+            <span class="muted small" data-t="shieldsOffsetMb"></span>
+            <input id="sp-shields-off-mb" type="number" min="0" step="0.1" placeholder="0">
+          </label>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button id="sp-shields-save" class="btn" type="button" data-t="shieldsApply"></button>
+          <button id="sp-shields-reset" class="btn ghost" type="button" data-t="shieldsReset"></button>
+        </div>
       </div>
     </section>
 
@@ -275,6 +370,21 @@
     <section id="sec-instagram" data-module="instagram">
       <h2 id="instagram" data-t="igTitle"></h2>
       <p class="muted small" data-t="igHint"></p>
+      <h3 data-t="igDesign"></h3>
+      <label class="switch"><input id="ig-colors" type="checkbox"><span data-t="ig_colors"></span></label>
+      <div id="ig-design">
+        <label class="field"><span data-t="y_preset"></span><select id="ig-preset"></select></label>
+        <div id="ig-swatches"></div>
+        <label class="switch"><input id="ig-gradient" type="checkbox"><span data-t="ig_gradient"></span></label>
+        <div class="row" style="margin:10px 0 4px"><button id="ig-theme-open" class="btn" type="button" data-t="chooseTheme"></button></div>
+        <label class="switch"><input id="ig-glass" type="checkbox"><span data-t="ig_glass"></span></label>
+        <label class="field slider" id="ig-blur-row"><span><span data-t="ym_blur"></span> <b id="ig-blur-val"></b></span>
+          <input id="ig-blur" type="range" min="8" max="36" step="2">
+        </label>
+        <label class="switch"><input id="ig-cleanDirect" type="checkbox"><span data-t="ig_cleanDirect"></span></label>
+        <label class="switch"><input id="ig-font" type="checkbox"><span data-t="ig_font"></span></label>
+      </div>
+      <h3 data-t="ytPlayback"></h3>
       <div class="field"><span data-t="igDisplay"></span>
         <div class="segmented" id="ig-showbar">
           <button type="button" data-value="hover" data-t="igHover"></button>
@@ -283,6 +393,74 @@
       </div>
       <label class="switch"><input id="ig-speed" type="checkbox"><span data-t="igSpeed"></span></label>
       <label class="switch"><input id="ig-seekkeys" type="checkbox"><span data-t="igSeekKeys"></span></label>
+    </section>
+
+    <section id="sec-facebook" data-module="facebook">
+      <h2 id="facebook" data-t="fbTitle"></h2>
+      <p class="muted small" data-t="fbHint"></p>
+      <h3 data-t="ytDesign"></h3>
+      <label class="switch"><input id="fb-colors" type="checkbox"><span data-t="fb_colors"></span></label>
+      <div id="fb-design">
+        <label class="field"><span data-t="y_preset"></span><select id="fb-preset"></select></label>
+        <div id="fb-swatches"></div>
+        <label class="switch"><input id="fb-gradient" type="checkbox"><span data-t="fb_gradient"></span></label>
+        <div class="row" style="margin:10px 0 4px"><button id="fb-theme-open" class="btn" type="button" data-t="chooseTheme"></button></div>
+        <label class="switch"><input id="fb-glass" type="checkbox"><span data-t="fb_glass"></span></label>
+        <label class="field slider" id="fb-blur-row"><span><span data-t="ym_blur"></span> <b id="fb-blur-val"></b></span>
+          <input id="fb-blur" type="range" min="8" max="36" step="2">
+        </label>
+        <label class="switch"><input id="fb-cleanMessenger" type="checkbox"><span data-t="fb_cleanMsg"></span></label>
+        <label class="switch"><input id="fb-font" type="checkbox"><span data-t="fb_font"></span></label>
+      </div>
+    </section>
+
+    <section id="sec-google" data-module="google">
+      <h2 id="google" data-t="ggTitle"></h2>
+      <p class="muted small" data-t="ggHint"></p>
+      <h3 data-t="ytDesign"></h3>
+      <label class="switch"><input id="gg-colors" type="checkbox"><span data-t="gg_colors"></span></label>
+      <div id="gg-design">
+        <label class="field"><span data-t="y_preset"></span><select id="gg-preset"></select></label>
+        <div id="gg-swatches"></div>
+        <label class="switch"><input id="gg-gradient" type="checkbox"><span data-t="gg_gradient"></span></label>
+        <div class="row" style="margin:10px 0 4px"><button id="gg-theme-open" class="btn" type="button" data-t="chooseTheme"></button></div>
+        <label class="switch"><input id="gg-glass" type="checkbox"><span data-t="gg_glass"></span></label>
+        <label class="field slider" id="gg-blur-row"><span><span data-t="ym_blur"></span> <b id="gg-blur-val"></b></span>
+          <input id="gg-blur" type="range" min="8" max="36" step="2">
+        </label>
+        <label class="switch"><input id="gg-sidebarFix" type="checkbox"><span data-t="gg_sidebarFix"></span></label>
+      </div>
+    </section>
+
+    <section id="sec-webthemes" data-module="webthemes">
+      <h2 id="webthemes" data-t="wtTitle"></h2>
+      <p class="muted small" data-t="wtHint"></p>
+      <h3 data-t="ytDesign"></h3>
+      <label class="switch"><input id="wt-colors" type="checkbox"><span data-t="wt_colors"></span></label>
+      <div id="wt-design">
+        <label class="field"><span data-t="y_preset"></span><select id="wt-preset"></select></label>
+        <div id="wt-swatches"></div>
+        <label class="switch"><input id="wt-gradient" type="checkbox"><span data-t="wt_gradient"></span></label>
+        <div class="row" style="margin:10px 0 4px"><button id="wt-theme-open" class="btn" type="button" data-t="chooseTheme"></button></div>
+        <label class="switch"><input id="wt-glass" type="checkbox"><span data-t="wt_glass"></span></label>
+        <label class="field slider" id="wt-blur-row"><span><span data-t="ym_blur"></span> <b id="wt-blur-val"></b></span>
+          <input id="wt-blur" type="range" min="8" max="36" step="2">
+        </label>
+        <h3 data-t="wt_sites"></h3>
+        <label class="switch"><input id="wt-site-github" type="checkbox"><span data-t="wt_github"></span></label>
+        <label class="switch"><input id="wt-site-reddit" type="checkbox"><span data-t="wt_reddit"></span></label>
+        <label class="switch"><input id="wt-site-gemini" type="checkbox"><span data-t="wt_gemini"></span></label>
+        <label class="switch"><input id="wt-site-notebooklm" type="checkbox"><span data-t="wt_notebooklm"></span></label>
+        <label class="switch"><input id="wt-site-drive" type="checkbox"><span data-t="wt_drive"></span></label>
+        <label class="switch"><input id="wt-site-gmail" type="checkbox"><span data-t="wt_gmail"></span></label>
+        <label class="switch"><input id="wt-site-wikipedia" type="checkbox"><span data-t="wt_wikipedia"></span></label>
+        <label class="switch" style="margin-top:10px"><input id="wt-allSites" type="checkbox"><span data-t="wt_allSites"></span></label>
+        <p class="muted small" data-t="wt_allSitesHint"></p>
+        <label class="field" id="wt-exclude-row"><span data-t="wt_exclude"></span>
+          <textarea id="wt-exclude" rows="3" spellcheck="false" placeholder="figma.com"></textarea>
+          <span class="muted small" data-t="wt_excludeHint"></span>
+        </label>
+      </div>
     </section>
 
     <section id="sec-pinned" data-module="pinned">
@@ -340,15 +518,15 @@
     </section>
 
       </div>
-    </div>
-    <p id="saved" class="saved" aria-live="polite"></p>
-    <p id="version" class="version"></p>
-  </main>
-  <div id="theme-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="theme-modal-title">
+      <p id="version" class="version"></p>
+    </main>
+  </div>
+  <p id="saved" class="saved" aria-live="polite"></p>
+  <dialog id="theme-modal" class="modal-dialog" closedby="any" aria-labelledby="theme-modal-title">
     <div class="modal-box">
       <div class="modal-head">
         <h2 id="theme-modal-title" data-t="themesTitle"></h2>
-        <button id="theme-close" class="icon-btn" type="button">✕</button>
+        <button id="theme-close" class="icon-btn" type="button" aria-label="Close">✕</button>
       </div>
       <div id="theme-pick">
         <h3 data-t="builtIn"></h3>
@@ -377,7 +555,7 @@
         </div>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <script src="compat.js"></script>
   <script src="shared.js"></script>

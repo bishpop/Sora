@@ -1,9 +1,9 @@
 {
   "extDescription": {
-    "message": "Werkzeuge im Zen-/Arc-Stil für Chromium-Browser: Glassmorphism-UI, Befehlsleiste, optionale Startseite, Themes, YouTube & YouTube Music, Instagram-Timeline, 600-%-Lautstärkeregler, Host-gesperrte angeheftete Tabs, Notizen, Boosts & Dunkelmodus."
+    "message": "Sora — ruhige Glassmorphism-Browser-Suite: eigene Startseite, Shields-Statistik, adaptive Seiten-Themes (YouTube, Drive, Gemini, Gmail, GitHub, Reddit, Facebook, Instagram, Google, Wikipedia), Befehlsleiste, Mini-Player, 600-%-Lautstärkeregler, Notizen & Boosts."
   },
   "cmdMenu": {
-    "message": "Windrad-Flow-Menü öffnen"
+    "message": "Sora-Menü öffnen"
   },
   "cmdPalette": {
     "message": "Befehlsleiste öffnen"

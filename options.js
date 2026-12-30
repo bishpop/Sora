@@ -8,7 +8,12 @@ const full = (h) => (h.length === 4 ? "#" + [...h.slice(1)].map((c) => c + c).jo
 let S, T;
 
 let savedTimer;
+const STARTPAGE_FLAG = "windrad-startpage-enabled";
+function cacheStartpageFlag() {
+  try { localStorage.setItem(STARTPAGE_FLAG, S?.modules?.startpage ? "1" : "0"); } catch {}
+}
 async function save(key) {
+  if (key === "modules") cacheStartpageFlag();
   await browser.storage.local.set({ [key]: S[key] });
   $("saved").textContent = T("saved");
   clearTimeout(savedTimer);
@@ -20,7 +25,12 @@ function texts() {
   document.documentElement.lang = S.lang;
   document.title = T("settingsTitle");
   document.querySelectorAll("[data-t]").forEach((e) => { e.textContent = T(e.dataset.t); });
-  $("version").textContent = `Windrad Flow · ${T("version", { v: browser.runtime.getManifest().version })}`;
+  const v = browser.runtime.getManifest().version;
+  $("version").textContent = `Sora · ${T("version", { v })}`;
+  const vb = $("version-badge");
+  if (vb) vb.textContent = `v${v}`;
+  const sInput = $("settings-search");
+  if (sInput) sInput.placeholder = T("searchSettings");
   renderModules();
   buildNav();
   showShortcut();
@@ -31,8 +41,10 @@ function texts() {
   renderBoosts();
   renderYouTube();
   renderYtMusic();
+  renderSiteThemes();
   renderActiveVolTabs();
   renderPinnedList();
+  renderShieldsSettings();
 }
 
 function segmented(id, get, set) {
@@ -46,40 +58,111 @@ function segmented(id, get, set) {
 // a module is offered when this build has a settings page for it
 const hasModule = (k) => !!document.getElementById(`sec-${k}`);
 const READY = Object.keys(FLOW_DEFAULTS.modules).filter(hasModule);
+function updateHeaderMeta() {
+  const meta = $("header-meta");
+  if (!meta || !S) return;
+  const active = READY.filter((k) => S.modules[k]).length;
+  meta.textContent = T("activeCount", { on: active, total: READY.length });
+}
 function renderModules() {
   const box = $("modules");
   box.replaceChildren();
   for (const k of READY) {
     const cb = flowEl("input"); cb.type = "checkbox";
-    const ready = READY.includes(k);
-    cb.checked = ready && S.modules[k];
-    cb.disabled = !ready;
-    cb.addEventListener("change", () => { S.modules[k] = cb.checked; save("modules"); syncSections(); });
-    const lab = flowEl("label", "switch", cb, flowEl("span", "", T(`m_${k}`)), ready ? null : flowEl("span", "soon", T("soon")));
-    box.append(lab);
+    cb.checked = !!S.modules[k];
+    cb.addEventListener("change", () => { S.modules[k] = cb.checked; save("modules"); syncSections(); updateHeaderMeta(); });
+    const lab = flowEl("label", "switch", cb, flowEl("span", "", T(`m_${k}`)));
+    const go = flowEl("button", "mod-go", "→");
+    go.type = "button";
+    go.title = T("configure");
+    go.setAttribute("aria-label", `${T("configure")}: ${T(`m_${k}`)}`);
+    go.addEventListener("click", () => showPage(`sec-${k}`));
+    box.append(flowEl("div", "mod-card", lab, go));
   }
   syncSections();
+  updateHeaderMeta();
 }
-/* --- navigation: one page per section ---------------------------------- */
+/* --- navigation: grouped sidebar + live search filter ------------------ */
 const NAV_ICONS = { "sec-general": "gear", "sec-modules": "command", "sec-startpage": "star", "sec-palette": "search", "sec-archive": "archive",
   "sec-spaces": "window", "sec-player": "play", "sec-notes": "note", "sec-boosts": "bolt", "sec-youtube": "play",
-  "sec-ytmusic": "music", "sec-instagram": "play", "sec-pinned": "lock", "sec-volume": "volume", "sec-backup": "copy" };
+  "sec-ytmusic": "music", "sec-instagram": "play", "sec-facebook": "globe", "sec-google": "search", "sec-webthemes": "globe", "sec-pinned": "lock", "sec-volume": "volume", "sec-backup": "copy" };
+const NAV_GROUPS = [
+  { key: "navSora", ids: ["sec-general", "sec-modules", "sec-startpage"] },
+  { key: "navSites", ids: ["sec-youtube", "sec-ytmusic", "sec-instagram", "sec-facebook", "sec-google", "sec-webthemes"] },
+  { key: "navWorkflow", ids: ["sec-palette", "sec-spaces", "sec-archive", "sec-pinned", "sec-player", "sec-volume", "sec-notes", "sec-boosts"] },
+  { key: "navSystem", ids: ["sec-backup"] },
+];
 let currentPage = null;
+let navFilterQuery = "";
 function buildNav() {
   const nav = $("nav");
   nav.replaceChildren();
-  for (const sec of document.querySelectorAll("#pages > section")) {
-    const mod = sec.dataset.module;
-    const title = sec.querySelector("h2")?.textContent || sec.id;
-    const b = flowEl("button", "nav-item", flowIcon(NAV_ICONS[sec.id] || "command"), flowEl("span", "", title),
-                     mod ? flowEl("i", "dot") : null);
-    b.type = "button";
-    b.dataset.page = sec.id;
-    b.addEventListener("click", () => showPage(sec.id));
-    nav.append(b);
+  const q = navFilterQuery.trim().toLowerCase();
+  const placed = new Set();
+  let visibleCount = 0;
+
+  const matchesSection = (sec) => {
+    if (!q) return true;
+    const text = (sec.textContent || "").toLowerCase();
+    return text.includes(q);
+  };
+
+  const appendGroup = (labelKey, ids) => {
+    const secs = ids.map((id) => $(id)).filter((s) => s && !placed.has(s.id) && matchesSection(s));
+    if (!secs.length) return;
+    nav.append(flowEl("div", "nav-group-label", T(labelKey)));
+    for (const sec of secs) {
+      placed.add(sec.id);
+      const mod = sec.dataset.module;
+      const title = sec.querySelector("h2")?.textContent || sec.id;
+      const b = flowEl("button", "nav-item", flowIcon(NAV_ICONS[sec.id] || "command"), flowEl("span", "", title),
+        mod ? flowEl("i", "dot") : null);
+      b.type = "button";
+      b.dataset.page = sec.id;
+      b.addEventListener("click", () => showPage(sec.id));
+      nav.append(b);
+      visibleCount++;
+    }
+  };
+
+  for (const g of NAV_GROUPS) appendGroup(g.key, g.ids);
+  // Catch any ungrouped sections gracefully
+  const rest = [...document.querySelectorAll("#pages > section")].map((s) => s.id).filter((id) => !placed.has(id));
+  if (rest.length) appendGroup("navSystem", rest);
+
+  if (!visibleCount) {
+    nav.append(flowEl("div", "nav-empty", T("searchNoMatch")));
   }
   syncSections();
   if (currentPage) showPage(currentPage, false);
+}
+function setupSearch() {
+  const input = $("settings-search");
+  const clear = $("settings-search-clear");
+  if (!input) return;
+  const sync = () => {
+    navFilterQuery = input.value;
+    clear?.classList.toggle("hidden", !navFilterQuery);
+    buildNav();
+  };
+  input.addEventListener("input", sync);
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (input.value) { input.value = ""; sync(); }
+      input.blur();
+    } else if (e.key === "Enter") {
+      const first = document.querySelector("#nav .nav-item");
+      if (first) showPage(first.dataset.page);
+    }
+  });
+  clear?.addEventListener("click", () => { input.value = ""; sync(); input.focus(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "/" || e.ctrlKey || e.altKey || e.metaKey) return;
+    const tag = (document.activeElement?.tagName || "").toUpperCase();
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || document.activeElement?.isContentEditable) return;
+    e.preventDefault();
+    input.focus();
+  });
 }
 function showPage(id, animate = true) {
   if (!$(id)) id = "sec-general";
@@ -89,28 +172,49 @@ function showPage(id, animate = true) {
     sec.classList.toggle("page-on", on);
     if (on && animate) { sec.classList.remove("enter"); void sec.offsetWidth; sec.classList.add("enter"); }
   }
-  document.querySelectorAll(".nav-item").forEach((n) => n.classList.toggle("on", n.dataset.page === id));
+  document.querySelectorAll(".nav-item").forEach((n) => {
+    const on = n.dataset.page === id;
+    n.classList.toggle("on", on);
+    if (on) n.setAttribute("aria-current", "page");
+    else n.removeAttribute("aria-current");
+  });
   history.replaceState(null, "", `#${id.replace("sec-", "")}`);
   if (id === "sec-volume") renderActiveVolTabs();
   if (id === "sec-pinned") renderPinnedList();
+  if (id === "sec-startpage") renderShieldsSettings();
   window.scrollTo({ top: 0 });
 }
-// every module page starts with its own on/off switch
+// every module page gets a clean inline title + switch header (refined-web-design)
 function syncSections() {
   for (const sec of document.querySelectorAll("#pages > section[data-module]")) {
     const k = sec.dataset.module, on = !!S.modules[k];
-    let bar = sec.querySelector(":scope > .module-bar");
-    if (!bar) {
+    let head = sec.querySelector(":scope > .page-head");
+    let banner = sec.querySelector(":scope > .off-banner");
+    if (!head) {
+      const h2 = sec.querySelector(":scope > h2");
       const cb = flowEl("input"); cb.type = "checkbox";
       cb.addEventListener("change", () => { S.modules[k] = cb.checked; save("modules"); renderModules(); });
-      bar = flowEl("div", "module-bar", flowEl("label", "switch", cb, flowEl("span", "", "")), flowEl("p", "muted small off-hint", ""));
-      sec.querySelector("h2").after(bar);
+      const toggle = flowEl("label", "module-toggle", flowEl("span", "", ""), cb);
+      head = flowEl("div", "page-head");
+      if (h2) {
+        h2.before(head);
+        head.append(h2, toggle);
+      } else {
+        sec.prepend(head);
+        head.append(toggle);
+      }
+      banner = flowEl("p", "off-banner", "");
+      head.after(banner);
     }
-    bar.querySelector("input").checked = on;
-    bar.querySelector(".switch span").textContent = T("moduleOn");
-    bar.querySelector(".off-hint").textContent = T("moduleOff");
+    head.querySelector("input").checked = on;
+    head.querySelector(".module-toggle span").textContent = T("moduleOn");
+    if (banner) banner.textContent = T("moduleOff");
     sec.classList.toggle("module-off", !on);
     document.querySelector(`.nav-item[data-page="${sec.id}"]`)?.classList.toggle("off", !on);
+    if (k === "startpage") {
+      const openButton = $("startpage-open");
+      if (openButton) openButton.disabled = !on;
+    }
   }
 }
 
@@ -307,14 +411,32 @@ function closeEditor() { $("theme-editor").classList.add("hidden"); $("theme-pic
 function setupThemes() {
   renderThemeRow();
   const modal = $("theme-modal");
-  const open = () => { renderThemeGrids(); closeEditor(); modal.classList.remove("hidden"); $("theme-close").focus(); };
-  const close = () => modal.classList.add("hidden");
+  const open = () => {
+    renderThemeGrids();
+    closeEditor();
+    if (typeof modal.showModal === "function") {
+      if (!modal.open) modal.showModal();
+    } else {
+      modal.classList.remove("hidden");
+    }
+    $("theme-close").focus();
+  };
+  const close = () => {
+    if (typeof modal.close === "function") {
+      if (modal.open) modal.close();
+    } else {
+      modal.classList.add("hidden");
+    }
+  };
   $("theme-open").addEventListener("click", open);
   $("yt-theme-open")?.addEventListener("click", open);
   $("ytm-theme-open")?.addEventListener("click", open);
+  $("fb-theme-open")?.addEventListener("click", open);
+  $("ig-theme-open")?.addEventListener("click", open);
+  $("gg-theme-open")?.addEventListener("click", open);
+  $("wt-theme-open")?.addEventListener("click", open);
   $("theme-close").addEventListener("click", close);
   modal.addEventListener("click", (e) => { if (e.target === modal) close(); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !modal.classList.contains("hidden")) close(); });
   for (const id of ["te-name", "te-accent", "te-second", "te-text", "te-s0", "te-s1", "te-s2", "te-s3"]) $(id).addEventListener("input", updatePreview);
   $("te-cancel").addEventListener("click", closeEditor);
   $("te-save").addEventListener("click", async () => {
@@ -354,7 +476,6 @@ function setupArchive() {
   $("archive-clear").addEventListener("click", () => {
     if (confirm(T("confirmClear"))) browser.runtime.sendMessage({ type: "flow-archive-clear" });
   });
-  browser.storage.onChanged.addListener((c) => { if (c.archiveList) renderArchive(); });
 }
 async function renderArchive() {
   const list = (await browser.storage.local.get({ archiveList: [] })).archiveList;
@@ -455,11 +576,6 @@ function renderSpaces() {
       }, S.spaces.length < 2)));
   });
 }
-browser.storage.onChanged.addListener((c) => {
-  // the background creates the first space when the module is switched on
-  if (c.spaces && JSON.stringify(c.spaces.newValue) !== JSON.stringify(S.spaces)) { S.spaces = c.spaces.newValue || []; renderSpaces(); }
-});
-
 /* --- notes ---------------------------------------------------------------- */
 function delBtn(title, onClick) {
   const b = flowEl("button", "icon-btn del", "✕");
@@ -525,7 +641,11 @@ async function renderBoosts() {
       })));
   }
 }
-browser.storage.onChanged.addListener((c) => {
+browser.storage.onChanged.addListener((c, area) => {
+  if (area && area !== "local") return;
+  if (c.archiveList) renderArchive();
+  if (c.spaces && JSON.stringify(c.spaces.newValue) !== JSON.stringify(S.spaces)) { S.spaces = c.spaces.newValue || []; renderSpaces(); }
+  if (c.shieldStats || c.widgets || c.tabFavicon || c.shieldsStyle || c.shieldsSize || c.shieldsAlpha || c.shieldsBlur || c.shieldsBorder || c.shieldsShowTitle) renderShieldsSettings();
   if (c.notes) renderNotes();
   if (c.boosts) renderBoosts();
   let col = false;
@@ -541,6 +661,7 @@ browser.storage.onChanged.addListener((c) => {
     renderThemeRow();
     renderYouTube();
     renderYtMusic();
+    renderSiteThemes();
     for (const n of [1, 2]) { $(`color${n}`).value = full(S[`color${n}`]); $(`color${n}-hex`).value = S[`color${n}`]; }
   }
 });
@@ -714,6 +835,158 @@ function setupYtMusic() {
   });
 }
 
+/* --- Adaptive Site Themes (Facebook, Instagram, Google, Web Themes) ------ */
+const SITE_THEME_DEFS = [
+  { prefix: "fb", storeKey: "fb", defaults: () => FLOW_FB_DEFAULTS, extras: ["cleanMessenger", "font"] },
+  { prefix: "ig", storeKey: "igTheme", defaults: () => FLOW_IG_THEME_DEFAULTS, extras: ["cleanDirect", "font"] },
+  { prefix: "gg", storeKey: "gg", defaults: () => FLOW_GG_DEFAULTS, extras: ["sidebarFix"] },
+  { prefix: "wt", storeKey: "webTheme", defaults: () => FLOW_WEB_DEFAULTS, extras: ["allSites"], siteKeys: ["github", "reddit", "gemini", "notebooklm", "drive", "gmail", "wikipedia"] },
+];
+const SITE_THEMES = {};
+
+async function loadSiteThemes() {
+  const keys = SITE_THEME_DEFS.map((d) => d.storeKey);
+  const raw = await browser.storage.local.get(keys);
+  for (const d of SITE_THEME_DEFS) {
+    const def = d.defaults();
+    const saved = raw[d.storeKey] || {};
+    SITE_THEMES[d.prefix] = {
+      ...def, ...saved,
+      custom: { ...def.custom, ...(saved.custom || {}) },
+      ...(def.sites ? { sites: { ...def.sites, ...(saved.sites || {}) } } : {}),
+    };
+  }
+}
+
+function saveSiteTheme(prefix) {
+  const def = SITE_THEME_DEFS.find((d) => d.prefix === prefix);
+  if (!def) return;
+  return browser.storage.local.set({ [def.storeKey]: SITE_THEMES[prefix] }).then(() => {
+    $("saved").textContent = T("saved");
+    clearTimeout(savedTimer);
+    savedTimer = setTimeout(() => { $("saved").textContent = ""; }, 1200);
+  });
+}
+
+function renderOneSiteTheme(d) {
+  const p = d.prefix;
+  if (!$(`${p}-colors`)) return;
+  const cfg = SITE_THEMES[p];
+  if (!cfg) return;
+
+  $(`${p}-colors`).checked = cfg.colors !== false;
+  $(`${p}-design`).classList.toggle("hidden", cfg.colors === false);
+  $(`${p}-gradient`).checked = cfg.gradient !== false;
+  $(`${p}-glass`).checked = cfg.glass !== false;
+  const blurVal = Math.max(8, Math.min(36, Math.round(cfg.blur || 18)));
+  $(`${p}-blur-row`).classList.toggle("hidden", cfg.glass === false);
+  $(`${p}-blur`).value = String(blurVal);
+  $(`${p}-blur-val`).textContent = `${blurVal} px`;
+  flowSyncSlider($(`${p}-blur`), (v) => `${v} px`);
+
+  for (const ex of d.extras) {
+    const el = $(`${p}-${ex}`);
+    if (el) el.checked = !!cfg[ex];
+  }
+  if (d.siteKeys) {
+    const sites = { ...d.defaults().sites, ...(cfg.sites || {}) };
+    for (const sk of d.siteKeys) {
+      const el = $(`${p}-site-${sk}`);
+      if (el) el.checked = sites[sk] !== false;
+    }
+    const exBox = $(`${p}-exclude`);
+    if (exBox && document.activeElement !== exBox) {
+      exBox.value = Array.isArray(cfg.exclude) ? cfg.exclude.join("\n") : "";
+    }
+    const exRow = $(`${p}-exclude-row`);
+    if (exRow) exRow.classList.toggle("hidden", !cfg.allSites);
+  }
+
+  const sel = $(`${p}-preset`);
+  sel.replaceChildren(
+    Object.assign(flowEl("option", "", `${T("y_myTheme")} (${flowPaletteFor("theme").name})`), { value: "theme" }),
+    ...Object.entries(flowAllThemes()).map(([k, pal]) => Object.assign(flowEl("option", "", pal.name), { value: k })),
+    Object.assign(flowEl("option", "", T("y_custom")), { value: "custom" })
+  );
+  sel.value = cfg.preset || "theme";
+
+  const colors = cfg.preset === "custom" ? cfg.custom : flowYtColors(cfg.preset || "theme");
+  const box = $(`${p}-swatches`);
+  box.replaceChildren();
+  for (const k of ["accent", "bg", "bg2", "hover", "text", "text2", "shadow"]) {
+    const pick = flowEl("input"); pick.type = "color"; pick.value = full(colors[k]);
+    const hex = flowEl("input", "hex"); hex.type = "text"; hex.maxLength = 7; hex.value = colors[k];
+    const set = (v) => {
+      if (cfg.preset !== "custom") { cfg.custom = { ...flowYtColors(cfg.preset) }; cfg.preset = "custom"; sel.value = "custom"; }
+      cfg.custom[k] = v.toLowerCase();
+      saveSiteTheme(p);
+    };
+    pick.addEventListener("input", () => { hex.value = pick.value; set(pick.value); });
+    hex.addEventListener("input", () => {
+      let v = hex.value.trim(); if (v && !v.startsWith("#")) v = "#" + v;
+      const ok = FLOW_HEX.test(v); hex.classList.toggle("invalid", !ok && v.length > 1);
+      if (ok) { pick.value = full(v); set(v); }
+    });
+    box.append(flowEl("div", "color-row", flowEl("span", "", T(`yc_${k}`)), pick, hex));
+  }
+}
+
+function renderSiteThemes() {
+  for (const d of SITE_THEME_DEFS) renderOneSiteTheme(d);
+}
+
+function setupSiteThemes() {
+  for (const d of SITE_THEME_DEFS) {
+    const p = d.prefix;
+    if (!$(`${p}-colors`)) continue;
+    $(`${p}-colors`).addEventListener("change", (e) => { SITE_THEMES[p].colors = e.target.checked; saveSiteTheme(p); renderOneSiteTheme(d); });
+    $(`${p}-gradient`).addEventListener("change", (e) => { SITE_THEMES[p].gradient = e.target.checked; saveSiteTheme(p); });
+    $(`${p}-glass`).addEventListener("change", (e) => { SITE_THEMES[p].glass = e.target.checked; saveSiteTheme(p); renderOneSiteTheme(d); });
+    $(`${p}-blur`).addEventListener("input", (e) => {
+      SITE_THEMES[p].blur = +e.target.value;
+      $(`${p}-blur-val`).textContent = `${SITE_THEMES[p].blur} px`;
+      flowSyncSlider(e.target, (v) => `${v} px`);
+      saveSiteTheme(p);
+    });
+    $(`${p}-preset`).addEventListener("change", (e) => {
+      const cfg = SITE_THEMES[p];
+      if (e.target.value === "custom" && cfg.preset !== "custom") cfg.custom = { ...flowYtColors(cfg.preset) };
+      cfg.preset = e.target.value;
+      saveSiteTheme(p);
+      renderOneSiteTheme(d);
+    });
+    for (const ex of d.extras) {
+      const el = $(`${p}-${ex}`);
+      if (el) el.addEventListener("change", (e) => {
+        SITE_THEMES[p][ex] = e.target.checked;
+        saveSiteTheme(p);
+        if (ex === "allSites") renderOneSiteTheme(d);
+      });
+    }
+    if (d.siteKeys) {
+      for (const sk of d.siteKeys) {
+        const el = $(`${p}-site-${sk}`);
+        if (el) el.addEventListener("change", (e) => {
+          if (!SITE_THEMES[p].sites) SITE_THEMES[p].sites = { ...d.defaults().sites };
+          SITE_THEMES[p].sites[sk] = e.target.checked;
+          saveSiteTheme(p);
+        });
+      }
+      const exBox = $(`${p}-exclude`);
+      if (exBox) {
+        let exTimer = null;
+        exBox.addEventListener("input", () => {
+          clearTimeout(exTimer);
+          exTimer = setTimeout(() => {
+            SITE_THEMES[p].exclude = exBox.value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+            saveSiteTheme(p);
+          }, 250);
+        });
+      }
+    }
+  }
+}
+
 /* --- dark mode settings (Boosts page) --------------------------------------- */
 function setupDark(boostGlobal) {
   const G = { ...boostGlobal };
@@ -772,11 +1045,13 @@ function setupDark(boostGlobal) {
 /* --- backup ------------------------------------------------------------- */
 function setupBackup() {
   $("export").addEventListener("click", async () => {
-    const data = { app: "windrad-flow", version: 1, ...(await browser.storage.local.get(null)) };
+    const data = { app: "sora", version: 1, ...(await browser.storage.local.get(null)) };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
     const a = flowEl("a");
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
-    a.download = `windrad-flow-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.href = url;
+    a.download = `sora-backup-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
   $("import").addEventListener("change", (e) => {
     const f = e.target.files[0]; if (!f) return;
@@ -784,7 +1059,7 @@ function setupBackup() {
     r.onload = async () => {
       try {
         const d = JSON.parse(r.result);
-        if (d.app !== "windrad-flow") throw new Error();
+        if (d.app !== "sora" && d.app !== "windrad-flow") throw new Error();
         delete d.app; delete d.version;
         await browser.storage.local.set(d);
         $("backup-msg").textContent = T("imported");
@@ -930,15 +1205,248 @@ function setupPinned() {
   renderPinnedList();
 }
 
+function formatShieldCount(n, lang) {
+  const num = Math.max(0, Math.floor(Number(n) || 0));
+  const loc = lang === "de" ? "de-DE" : "en-US";
+  if (num >= 1e6) return `${(num / 1e6).toLocaleString(loc, { maximumFractionDigits: 2 })}M`;
+  return num.toLocaleString(loc);
+}
+
+function formatShieldBytes(bytes, lang) {
+  const b = Math.max(0, Number(bytes) || 0);
+  const loc = lang === "de" ? "de-DE" : "en-US";
+  if (b >= 1073741824) return `${(b / 1073741824).toLocaleString(loc, { maximumFractionDigits: 2 })} GB`;
+  if (b >= 1048576) return `${(b / 1048576).toLocaleString(loc, { maximumFractionDigits: 1 })} MB`;
+  if (b >= 1024) return `${Math.round(b / 1024).toLocaleString(loc)} KB`;
+  return `${Math.round(b)} B`;
+}
+
+function formatShieldTime(ms, lang) {
+  const sec = Math.max(0, Math.round((Number(ms) || 0) / 1000));
+  if (sec < 60) return `${sec}s`;
+  const min = Math.floor(sec / 60);
+  if (min < 60) return lang === "de" ? `${min} Min.` : `${min}m`;
+  const h = Math.floor(min / 60);
+  const rem = min % 60;
+  if (lang === "de") return rem ? `${h} Std. ${rem} Min.` : `${h} Std.`;
+  return rem ? `${h}h ${rem}m` : `${h}h`;
+}
+
+function emojiToFavUrlOpt(emoji) {
+  const clean = String(emoji || "").trim().replace(/[<>&"']/g, "");
+  if (!clean) return "";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="48">${clean}</text></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+function resizeFavFileOpt(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = reject;
+    reader.onload = () => {
+      const raw = String(reader.result || "");
+      if (file.type === "image/svg+xml" && raw.length <= 65536) { resolve(raw); return; }
+      const img = new Image();
+      img.onerror = () => resolve(raw);
+      img.onload = () => {
+        const size = 64, c = document.createElement("canvas");
+        c.width = size; c.height = size;
+        const ctx = c.getContext("2d");
+        const sc = Math.min(size / img.width, size / img.height);
+        const w = Math.round(img.width * sc), h = Math.round(img.height * sc);
+        ctx.drawImage(img, Math.round((size - w) / 2), Math.round((size - h) / 2), w, h);
+        resolve(c.toDataURL("image/png"));
+      };
+      img.src = raw;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+function flashSaved() {
+  $("saved").textContent = T("saved");
+  clearTimeout(savedTimer);
+  savedTimer = setTimeout(() => { $("saved").textContent = ""; }, 1200);
+}
+function syncQuickMirror(patch) {
+  try {
+    const raw = localStorage.getItem("windrad-quick");
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      Object.assign(parsed, patch);
+      localStorage.setItem("windrad-quick", JSON.stringify(parsed));
+    }
+  } catch {}
+}
+
+let shStyleState = {
+  shieldsStyle: "glass", shieldsSize: "m", shieldsAlpha: 52,
+  shieldsBlur: 18, shieldsBorder: true, shieldsShowTitle: true,
+};
+
+async function renderTabFaviconOpt() {
+  const prev = $("sp-tabfav-prev");
+  if (!prev) return;
+  try {
+    const { tabFavicon = "" } = await browser.storage.local.get({ tabFavicon: "" });
+    prev.src = tabFavicon || "icons/star.svg";
+  } catch {}
+}
+
+async function renderShieldsSettings() {
+  renderTabFaviconOpt();
+  const cb = $("sp-shields-on");
+  if (!cb) return;
+  try {
+    const [stored, snap] = await Promise.all([
+      browser.storage.local.get({
+        widgets: null,
+        shieldsStyle: "glass", shieldsSize: "m", shieldsAlpha: 52,
+        shieldsBlur: 18, shieldsBorder: true, shieldsShowTitle: true,
+      }),
+      browser.runtime.sendMessage({ type: "flow-shields-get" }).catch(() => null),
+    ]);
+    const widgets = stored.widgets;
+    cb.checked = !widgets || widgets.shields !== false;
+    shStyleState = {
+      shieldsStyle: stored.shieldsStyle || "glass",
+      shieldsSize: stored.shieldsSize || "m",
+      shieldsAlpha: Number.isFinite(+stored.shieldsAlpha) ? +stored.shieldsAlpha : 52,
+      shieldsBlur: Number.isFinite(+stored.shieldsBlur) ? +stored.shieldsBlur : 18,
+      shieldsBorder: stored.shieldsBorder !== false,
+      shieldsShowTitle: stored.shieldsShowTitle !== false,
+    };
+    $("sp-sh-style")?.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.value === shStyleState.shieldsStyle));
+    $("sp-sh-size")?.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.value === shStyleState.shieldsSize));
+    if ($("sp-sh-alpha")) { $("sp-sh-alpha").value = shStyleState.shieldsAlpha; $("sp-sh-alpha-val").textContent = `${shStyleState.shieldsAlpha}%`; }
+    if ($("sp-sh-blur")) { $("sp-sh-blur").value = shStyleState.shieldsBlur; $("sp-sh-blur-val").textContent = `${shStyleState.shieldsBlur}px`; }
+    if ($("sp-sh-border")) $("sp-sh-border").checked = shStyleState.shieldsBorder;
+    if ($("sp-sh-title")) $("sp-sh-title").checked = shStyleState.shieldsShowTitle;
+    $("sp-sh-surface-opts")?.classList.toggle("hidden", shStyleState.shieldsStyle === "minimal");
+
+    if (snap) {
+      const lang = S ? S.lang : "en";
+      const elB = $("sp-shields-blocked");
+      const elS = $("sp-shields-saved");
+      const elT = $("sp-shields-time");
+      if (elB) elB.textContent = formatShieldCount(snap.totalBlocked, lang);
+      if (elS) elS.textContent = formatShieldBytes(snap.totalBytes, lang);
+      if (elT) elT.textContent = formatShieldTime(snap.savedMs, lang);
+      const elSt = $("sp-shields-status");
+      if (elSt) {
+        if (snap.blocked > 0) {
+          elSt.textContent = T("shieldsLiveStatus", {
+            n: formatShieldCount(snap.blocked, lang),
+            host: snap.lastHost || "—",
+          });
+        } else {
+          elSt.textContent = T("shieldsLiveWaiting");
+        }
+      }
+      const inC = $("sp-shields-off-count");
+      const inM = $("sp-shields-off-mb");
+      if (inC && document.activeElement !== inC) inC.value = snap.offsetBlocked || "";
+      if (inM && document.activeElement !== inM) {
+        inM.value = snap.offsetBytes ? Number((snap.offsetBytes / 1048576).toFixed(1)) : "";
+      }
+    }
+  } catch {}
+}
+
 function setupStartpage() {
   $("startpage-open")?.addEventListener("click", () => {
-    browser.tabs.create({ url: browser.runtime.getURL("newtab.html") });
+    browser.tabs.create({});
   });
+
+  // Tab Favicon (upload image, emoji, or reset to star) — works in both Chromium & Firefox
+  const saveTabFav = async (url) => {
+    await browser.storage.local.set({ tabFavicon: url || "" });
+    try {
+      if (url) localStorage.setItem("sora-tab-favicon", url);
+      else localStorage.removeItem("sora-tab-favicon");
+    } catch {}
+    if ($("sp-tabfav-prev")) $("sp-tabfav-prev").src = url || "icons/star.svg";
+    flashSaved();
+  };
+  $("sp-tabfav-file")?.addEventListener("change", async (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    try {
+      const url = await resizeFavFileOpt(f);
+      if ($("sp-tabfav-emoji")) $("sp-tabfav-emoji").value = "";
+      await saveTabFav(url);
+    } catch {}
+    e.target.value = "";
+  });
+  $("sp-tabfav-emoji")?.addEventListener("input", async (e) => {
+    const val = e.target.value.trim();
+    if (!val) return;
+    await saveTabFav(emojiToFavUrlOpt(val));
+  });
+  $("sp-tabfav-reset")?.addEventListener("click", async () => {
+    if ($("sp-tabfav-emoji")) $("sp-tabfav-emoji").value = "";
+    await saveTabFav("");
+  });
+
+  // Tracker Statistics controls (Chromium only; elements absent in Firefox)
+  const saveShOpt = async (key, val) => {
+    shStyleState[key] = val;
+    await browser.storage.local.set({ [key]: val });
+    syncQuickMirror({ [key]: val });
+    if (key === "shieldsStyle") $("sp-sh-surface-opts")?.classList.toggle("hidden", val === "minimal");
+    flashSaved();
+  };
+  if ($("sp-sh-style")) segmented("sp-sh-style", () => shStyleState.shieldsStyle, (v) => saveShOpt("shieldsStyle", v));
+  if ($("sp-sh-size")) segmented("sp-sh-size", () => shStyleState.shieldsSize, (v) => saveShOpt("shieldsSize", v));
+  $("sp-sh-alpha")?.addEventListener("input", (e) => {
+    const v = +e.target.value;
+    $("sp-sh-alpha-val").textContent = `${v}%`;
+    saveShOpt("shieldsAlpha", v);
+  });
+  $("sp-sh-blur")?.addEventListener("input", (e) => {
+    const v = +e.target.value;
+    $("sp-sh-blur-val").textContent = `${v}px`;
+    saveShOpt("shieldsBlur", v);
+  });
+  $("sp-sh-border")?.addEventListener("change", (e) => saveShOpt("shieldsBorder", e.target.checked));
+  $("sp-sh-title")?.addEventListener("change", (e) => saveShOpt("shieldsShowTitle", e.target.checked));
+
+  const cb = $("sp-shields-on");
+  if (cb) {
+    cb.addEventListener("change", async () => {
+      const { widgets } = await browser.storage.local.get({ widgets: null });
+      const next = { clock: true, greeting: true, search: true, links: true, notes: true, todo: false, ...(widgets || {}), shields: cb.checked };
+      await browser.storage.local.set({ widgets: next });
+      syncQuickMirror({ widgets: next });
+      flashSaved();
+    });
+  }
+
+  $("sp-shields-save")?.addEventListener("click", async () => {
+    const rawCount = Math.max(0, Math.floor(Number($("sp-shields-off-count")?.value) || 0));
+    const rawMb = Math.max(0, Number($("sp-shields-off-mb")?.value) || 0);
+    const offsetBytes = Math.round(rawMb * 1048576);
+    await browser.runtime.sendMessage({
+      type: "flow-shields-set-offset",
+      offsetBlocked: rawCount,
+      offsetBytes,
+    }).catch(() => {});
+    await renderShieldsSettings();
+    flashSaved();
+  });
+
+  $("sp-shields-reset")?.addEventListener("click", async () => {
+    if (!confirm(T("shieldsConfirmReset"))) return;
+    await browser.runtime.sendMessage({ type: "flow-shields-reset" }).catch(() => {});
+    await renderShieldsSettings();
+    flashSaved();
+  });
+
+  renderShieldsSettings();
 }
 
 /* --- start -------------------------------------------------------------- */
 (async () => {
   S = await flowLoad();
+  cacheStartpageFlag();
   flowApplyColors(S);
   texts();
   segmented("lang", () => S.lang, (v) => { S.lang = v; save("lang"); texts(); });
@@ -973,6 +1481,7 @@ function setupStartpage() {
   setupColors();
   setupThemes();
   setupBackup();
+  setupSearch();
   const h = START_HASH.slice(1).replace("-new", "");
   showPage(h ? `sec-${h}` : "sec-general", false);
   setupArchive();
@@ -987,6 +1496,9 @@ function setupStartpage() {
   await loadYtm();
   setupYtMusic();
   renderYtMusic();
+  await loadSiteThemes();
+  setupSiteThemes();
+  renderSiteThemes();
   const { boostGlobal = {} } = await browser.storage.local.get("boostGlobal");
   setupDark(boostGlobal);
   $("notes-auto").checked = S.notesOpts.autoOpen;

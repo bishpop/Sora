@@ -920,7 +920,12 @@
       setTimeout(scheduleTrack, 70);
       setTimeout(scheduleTrack, 220);
     }, true);
-    setInterval(() => { if (!document.hidden && igOn) scheduleTrack(); }, 350);
+    let trackTimer = null;
+    const syncTrackTimer = () => {
+      if (igOn && !trackTimer) trackTimer = setInterval(() => { if (!document.hidden && igOn) scheduleTrack(); }, 350);
+      else if (!igOn && trackTimer) { clearInterval(trackTimer); trackTimer = null; }
+    };
+    window.__windradSyncIgTimer = syncTrackTimer;
 
     window.addEventListener("keydown", (e) => {
       if (e.key === "Escape") { scheduleTrack(); setTimeout(scheduleTrack, 80); return; }
@@ -961,6 +966,7 @@
       if (v) applySavedSound(v, false);
     }
 
+    if (typeof window.__windradSyncIgTimer === "function") window.__windradSyncIgTimer();
     if (typeof flowResetVolumeHud === "function") flowResetVolumeHud();
     if (tlUi) {
       tlUi.style.textContent = timelineCss(flowThemeTokens(S));
@@ -972,7 +978,7 @@
   }
 
   load();
-  window.addEventListener("pageshow", () => { load(); });
+  window.addEventListener("pageshow", (e) => { if (e.persisted) load(); });
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
       const v = activeVideo || findActiveVideo();
@@ -981,9 +987,10 @@
     }
   });
   browser.runtime.onMessage.addListener((m) => {
-    if (m && m.type === "flow-reapply") load();
+    if (m && m.type === "flow-reapply") { load().catch(() => {}); return Promise.resolve({ ok: true }); }
   });
-  browser.storage.onChanged.addListener((c) => {
+  browser.storage.onChanged.addListener((c, area) => {
+    if (area && area !== "local") return;
     if (c.modules || c.instagram || c.volumeOpts || c.theme || c.customThemes || c.color1 || c.color2 || c.lang) {
       load();
       return;

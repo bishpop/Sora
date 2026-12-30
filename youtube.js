@@ -6,18 +6,41 @@
      unified Theme-Glass Volume HUD (up to 600 % with right-click + wheel),
      quality lock, start volume, Document Picture-in-Picture
    ===================================================================== */
-(() => {
+(async () => {
   "use strict";
   const CHAT = /^\/live_chat/.test(location.pathname);
   const EMBED = /^\/embed\//.test(location.pathname);
   const MUSIC = location.hostname === "music.youtube.com";
-  if ((window.top !== window && !CHAT && !EMBED) || window.__windradFlowYT) return;
+  if ((window.top !== window && !CHAT && !EMBED) || window.__windradFlowYT || window.__windradFlowYTInitializing) return;
+  // Mark synchronously so the overlapping YouTube/live-chat match groups
+  // cannot initialize this integration twice while the settings read awaits.
+  window.__windradFlowYTInitializing = true;
+  const MINI = !CHAT && !MUSIC && (new URLSearchParams(location.search).has("windrad_mini") || sessionStorage.getItem("windradMini") === "1");
+  const moduleKey = MUSIC ? "ytmusic" : "youtube";
+  let initialSettings;
+  try { initialSettings = await flowLoad(); }
+  catch { window.__windradFlowYTInitializing = false; return; }
+  const moduleOn = !!initialSettings.modules[moduleKey];
+  const miniOn = MINI && !!initialSettings.modules.player;
+  if (!moduleOn && !miniOn) {
+    // The feature is dormant. If it is enabled later while this tab stays
+    // open, reload this tab once so the content script initializes cleanly.
+    if (window.top === window && !window.__windradFlowYTDormant) {
+      window.__windradFlowYTDormant = true;
+      browser.storage.onChanged.addListener((changes, area) => {
+        if (area && area !== "local") return;
+        if (changes.modules && !!(changes.modules.newValue || {})[moduleKey]) location.reload();
+      });
+    }
+    window.__windradFlowYTInitializing = false;
+    return;
+  }
+  window.__windradFlowYTInitializing = false;
   window.__windradFlowYT = true;
 
   /* ======================================================================
      Mini window (opened by the Flow player's ▣ button)
      ====================================================================== */
-  const MINI = !CHAT && !MUSIC && (new URLSearchParams(location.search).has("windrad_mini") || sessionStorage.getItem("windradMini") === "1");
   if (MINI) {
     sessionStorage.setItem("windradMini", "1");
     const ms = document.createElement("style");
@@ -54,7 +77,8 @@
         time: v ? v.currentTime : 0, paused: v ? v.paused : true,
       }).catch(() => {});
     });
-    setInterval(() => {
+    const miniTimer = setInterval(() => {
+      if (document.hidden) return;
       const v = document.querySelector("video.html5-main-video") || document.querySelector("video");
       if (!v) return;
       browser.runtime.sendMessage({
@@ -62,7 +86,13 @@
         box: { x: window.screenX, y: window.screenY, w: window.outerWidth, h: window.outerHeight },
       }).catch(() => {});
     }, 1000);
+    window.addEventListener("pagehide", () => clearInterval(miniTimer), { once: true });
   }
+
+  // A mini-player window needs only the tiny telemetry loop above. Skip the
+  // normal YouTube integration (observers, handlers and polling) when its
+  // own module is switched off.
+  if (!moduleOn) return;
 
   let S = null, Y = null, on = false;
   const style = document.createElement("style");
@@ -509,15 +539,36 @@
         /* subscribe button */
         .yt-spec-button-shape-next--mono.yt-spec-button-shape-next--filled {
           background: ${c.accent} !important; color: ${T.accentFg} !important; }
-        /* menus, popups & video player settings menu */
+        /* menus, popups & video player right-click / settings menus (high-contrast legible text) */
         tp-yt-iron-dropdown, ytd-popup-container tp-yt-paper-dialog {
           box-shadow: 0 18px 46px ${c.shadow} !important; border-radius: 16px !important; }
-        .ytp-popup.ytp-settings-menu, .ytp-popup.ytp-contextmenu {
-          background: ${Y.glass ? a(c.bg2, 84) : c.bg2} !important;
-          ${Y.glass ? "backdrop-filter: blur(22px) saturate(1.45) !important;" : ""}
-          border: 1px solid ${a(c.accent, 22)} !important;
+        .ytp-popup.ytp-settings-menu, .ytp-popup.ytp-contextmenu, .ytp-popup.ytp-panel {
+          background: ${Y.glass ? a(c.bg2, 95) : c.bg2} !important;
+          color: ${c.text} !important;
+          text-shadow: none !important;
+          border: 1px solid ${a(c.accent, 24)} !important;
           border-radius: 14px !important;
           box-shadow: ${T.shine}, 0 16px 40px ${c.shadow} !important; }
+        .ytp-popup .ytp-menuitem, .ytp-popup .ytp-menuitem-label, .ytp-popup .ytp-menuitem-content,
+        .ytp-popup .ytp-panel-header, .ytp-popup .ytp-panel-title, .ytp-popup .ytp-panel-back-button,
+        .ytp-popup .ytp-menuitem-toggle-checkbox {
+          color: ${c.text} !important; text-shadow: none !important; }
+        .ytp-popup .ytp-menuitem:hover, .ytp-popup .ytp-menuitem:focus-visible {
+          background: ${a(c.hover, 88)} !important; color: ${c.text} !important; }
+        .ytp-popup .ytp-menuitem-icon svg, .ytp-popup .ytp-menuitem-icon path {
+          fill: ${c.text} !important; }
+        ytd-menu-popup-renderer, tp-yt-paper-listbox, ytd-multi-page-menu-renderer, yt-sheet-view-model {
+          background: ${Y.glass ? a(c.bg2, 95) : c.bg2} !important;
+          color: ${c.text} !important;
+          border: 1px solid ${a(c.accent, 20)} !important;
+          border-radius: 14px !important; }
+        ytd-menu-service-item-renderer, ytd-menu-navigation-item-renderer,
+        ytd-toggle-menu-service-item-renderer, yt-list-item-view-model,
+        ytd-menu-popup-renderer yt-formatted-string, yt-sheet-view-model .yt-core-attributed-string {
+          color: ${c.text} !important; }
+        ytd-menu-service-item-renderer:hover, ytd-menu-navigation-item-renderer:hover,
+        ytd-toggle-menu-service-item-renderer:hover, yt-list-item-view-model:hover {
+          background: ${a(c.hover, 84)} !important; }
         /* search bar + suggestions */
         ytd-searchbox, yt-searchbox {
           --ytd-searchbox-background: ${a(c.bg2, 70)} !important;
@@ -585,7 +636,7 @@
           tp-yt-app-drawer #contentContainer, ytd-mini-guide-renderer {
             background: ${a(c.bg, 64)} !important; backdrop-filter: blur(20px) saturate(1.45) !important; }
           ytd-menu-popup-renderer, ytd-multi-page-menu-renderer, yt-sheet-view-model, ytd-unified-share-panel-renderer {
-            background: ${a(c.bg2, 84)} !important; backdrop-filter: blur(22px) saturate(1.45) !important;
+            background: ${a(c.bg2, 95)} !important;
             border: 1px solid ${a(c.accent, 22)} !important; border-radius: 16px !important;
             box-shadow: ${T.shine}, 0 18px 44px ${c.shadow} !important; }`);
       }
@@ -599,8 +650,11 @@
     if (!parent) return;
     if (style.textContent) {
       if (style.parentNode !== parent || parent.lastElementChild !== style) parent.append(style);
-    } else if (style.isConnected) {
-      style.remove();
+    } else {
+      if (style.isConnected) style.remove();
+      if (headObserver) { headObserver.disconnect(); headObserver = null; }
+      if (headRaf) { cancelAnimationFrame(headRaf); headRaf = 0; }
+      return;
     }
     // Keep our stylesheet at the end of <head> even after YouTube appends late Polymer styles
     if (document.head && !headObserver) {
@@ -690,7 +744,7 @@
     }
   });
   browser.runtime.onMessage.addListener((m) => {
-    if (m && m.type === "flow-reapply") { load().catch(() => {}); return true; }
+    if (m && m.type === "flow-reapply") { load().catch(() => {}); return Promise.resolve({ ok: true }); }
   });
 
   /* ======================================================================
@@ -930,12 +984,13 @@
   }
 
   function addPipButton() {
-    if (!MAIN || !window.documentPictureInPicture) return;
+    if (!MAIN || !window.documentPictureInPicture) return false;
     const bar = document.querySelector("#movie_player .ytp-right-controls");
-    if (!bar || bar.querySelector(".windrad-pip-btn")) return;
+    if (!bar) return false;
+    if (bar.querySelector(".windrad-pip-btn")) return true;
     const b = document.createElement("button");
     b.className = "ytp-button windrad-pip-btn";
-    b.title = /^de/.test(navigator.language) ? "Bild-im-Bild (Windrad Flow)" : "Picture-in-picture (Windrad Flow)";
+    b.title = /^de/.test(navigator.language) ? "Bild-im-Bild (Sora)" : "Picture-in-picture (Sora)";
     b.setAttribute("aria-label", b.title);
     b.style.cssText = "display:inline-flex;align-items:center;justify-content:center;";
     const ns = "http://www.w3.org/2000/svg";
@@ -946,15 +1001,37 @@
     b.append(svg);
     b.addEventListener("click", (e) => { e.stopPropagation(); enterPip(null); });
     bar.prepend(b);
+    return true;
   }
   if (MAIN) {
-    window.addEventListener("yt-navigate-finish", () => setTimeout(addPipButton, 500));
-    setInterval(addPipButton, 2000);
+    if ("documentPictureInPicture" in window) {
+      let pipRetries = null;
+      const schedulePipBtn = () => {
+        clearInterval(pipRetries);
+        let n = 0;
+        if (addPipButton()) return;
+        pipRetries = setInterval(() => {
+          if (document.hidden) return;
+          if (addPipButton() || ++n >= 8) { clearInterval(pipRetries); pipRetries = null; }
+        }, 700);
+      };
+      window.addEventListener("yt-navigate-finish", schedulePipBtn);
+      window.addEventListener("yt-page-data-updated", schedulePipBtn);
+      document.addEventListener("loadedmetadata", schedulePipBtn, true);
+      schedulePipBtn();
+      window.addEventListener("pagehide", () => clearInterval(pipRetries), { once: true });
+    }
     browser.runtime.onMessage.addListener((m) => { if (m && m.type === "flow-yt-pip-prompt") pipPrompt(m.returnTab); });
   }
+  window.addEventListener("pagehide", () => {
+    if (headObserver) { headObserver.disconnect(); headObserver = null; }
+    if (headRaf) { cancelAnimationFrame(headRaf); headRaf = 0; }
+    clearInterval(theaterTimer); clearInterval(startVolTimer); clearInterval(qTimer);
+  }, { once: true });
 
   load().catch(() => {});
-  browser.storage.onChanged.addListener((c) => {
+  browser.storage.onChanged.addListener((c, area) => {
+    if (area && area !== "local") return;
     const keyChanged = MUSIC ? c.ytm : c.yt;
     if (keyChanged || c.modules || c.theme || c.customThemes || c.color1 || c.color2 || c.lang) {
       load().then(scheduleQuality).catch(() => {});

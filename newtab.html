@@ -1,12 +1,14 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="newtab-gating">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title data-i18n="tabTitle">New tab</title>
-  <link rel="icon" href="icons/star.svg">
+  <link id="tab-favicon" rel="icon" href="icons/star.svg">
   <link rel="stylesheet" href="start.css">
+  <script src="compat.js"></script>
+  <script src="newtab-gate.js"></script>
 </head>
 <body>
   <div id="bg" aria-hidden="true"><div id="bg-img"></div></div>
@@ -21,10 +23,19 @@
     <p id="greeting" class="greeting"></p>
 
     <form id="search" class="glass search" role="search" action="https://www.google.com/search" method="get">
-      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M10.5 3a7.5 7.5 0 0 1 6 12l4.7 4.7-1.5 1.5-4.7-4.7A7.5 7.5 0 1 1 10.5 3Zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11Z"/></svg>
+      <button id="search-engine" class="search-engine" type="button" aria-label="Search engine" title="Google">
+        <span class="search-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M10.5 3a7.5 7.5 0 0 1 6 12l4.7 4.7-1.5 1.5-4.7-4.7A7.5 7.5 0 1 1 10.5 3Zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11Z"/></svg>
+        </span>
+        <span id="search-engine-label" class="search-engine-label">Google</span>
+      </button>
       <input id="q" name="q" type="search" autocomplete="off" spellcheck="false"
-             data-i18n-placeholder="searchPlaceholder" data-i18n-aria="search">
-      <kbd class="muted">/</kbd>
+             data-i18n-aria="search">
+      <button id="search-clear" class="search-clear hidden" type="button" aria-label="Clear">✕</button>
+      <kbd class="muted" aria-hidden="true">/</kbd>
+      <button id="search-go" class="search-go" type="submit" data-i18n-aria="search">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M5 12h12.2l-4.6-4.6L14 6l7 7-7 7-1.4-1.4 4.6-4.6H5z"/></svg>
+      </button>
     </form>
 
     <section id="links" class="links">
@@ -66,6 +77,17 @@
         <input id="s-name" type="text" autocomplete="off" maxlength="30">
       </label>
       <label class="switch"><input id="s-gear" type="checkbox" autocomplete="off"><span data-i18n="gearHover">Show settings button only on hover</span></label>
+      <div class="field" style="margin-top:10px">
+        <span data-i18n="tabFavicon">Tab icon</span>
+        <div class="row fav-pick-row">
+          <span class="tab-fav-preview"><img id="s-tabfav-prev" src="icons/star.svg" alt="" width="20" height="20"></span>
+          <label class="btn ghost file" style="flex:1"><span data-i18n="tabFaviconUpload">Upload icon</span>
+            <input id="s-tabfav-file" type="file" accept="image/*,.ico" hidden>
+          </label>
+          <input id="s-tabfav-emoji" class="emoji-in" type="text" maxlength="4" autocomplete="off" placeholder="✨" data-i18n-aria="tabFaviconEmoji">
+          <button id="s-tabfav-reset" class="btn ghost" type="button" data-i18n="reset">Reset</button>
+        </div>
+      </div>
     </section>
 
     <section>
@@ -100,6 +122,40 @@
       <h3 data-i18n="widgets">Widgets</h3>
       <div id="s-widgets" class="switch-list"></div>
       <button id="s-reset-pos" class="btn ghost wide" type="button" data-i18n="resetPositions">Reset widget positions</button>
+    </section>
+
+    <section id="s-shields-section">
+      <h3 data-i18n="shieldsTitle">Tracker statistics</h3>
+      <div class="field">
+        <span data-i18n="style">Style</span>
+        <div class="segmented style-grid-5" id="s-sh-style">
+          <button type="button" data-value="glass" data-i18n="st_glass">Glass</button>
+          <button type="button" data-value="pill" data-i18n="st_pill">Pill</button>
+          <button type="button" data-value="bento" data-i18n="st_bento">Bento</button>
+          <button type="button" data-value="minimal" data-i18n="st_minimal">Minimal</button>
+          <button type="button" data-value="solid" data-i18n="st_solid">Solid</button>
+        </div>
+      </div>
+      <div class="field">
+        <span data-i18n="tileSize">Size</span>
+        <div class="segmented" id="s-sh-size">
+          <button type="button" data-value="s">S</button>
+          <button type="button" data-value="m">M</button>
+          <button type="button" data-value="l">L</button>
+        </div>
+      </div>
+      <div id="s-sh-surface-opts">
+        <label class="field">
+          <span><span data-i18n="tileBgAlpha">Background opacity</span>: <b id="s-sh-alpha-val"></b></span>
+          <input id="s-sh-alpha" type="range" autocomplete="off" min="0" max="100" step="2">
+        </label>
+        <label class="field">
+          <span><span data-i18n="tileBgBlur">Background blur</span>: <b id="s-sh-blur-val"></b></span>
+          <input id="s-sh-blur" type="range" autocomplete="off" min="0" max="30" step="1">
+        </label>
+        <label class="switch"><input id="s-sh-border" type="checkbox" autocomplete="off"><span data-i18n="glassBorder">Border</span></label>
+      </div>
+      <label class="switch"><input id="s-sh-title" type="checkbox" autocomplete="off"><span data-i18n="shieldsShowTitle">Show title</span></label>
     </section>
 
     <section id="s-links-section">
@@ -173,20 +229,28 @@
       </div>
       <div class="field">
         <span data-i18n="style">Style</span>
-        <div class="segmented" id="s-style">
+        <div class="segmented style-grid" id="s-style">
           <button type="button" data-value="glass" data-i18n="st_glass">Glass</button>
+          <button type="button" data-value="dock" data-i18n="st_dock">Dock</button>
+          <button type="button" data-value="pill" data-i18n="st_pill">Pill</button>
+          <button type="button" data-value="bento" data-i18n="st_bento">Bento</button>
+          <button type="button" data-value="elevated" data-i18n="st_elevated">Elevated</button>
           <button type="button" data-value="solid" data-i18n="st_solid">Solid</button>
           <button type="button" data-value="outline" data-i18n="st_outline">Outline</button>
           <button type="button" data-value="minimal" data-i18n="st_minimal">Minimal</button>
         </div>
       </div>
       <div id="s-glass-opts">
-        <label class="field">
+        <label class="field" id="s-glass-row">
           <span><span data-i18n="glassStrength">Glass strength</span>: <b id="s-glass-val"></b></span>
           <input id="s-glass" type="range" autocomplete="off" min="0" max="30" step="1">
         </label>
+        <label class="field" id="s-bgalpha-row">
+          <span><span data-i18n="tileBgAlpha">Background opacity</span>: <b id="s-bgalpha-val"></b></span>
+          <input id="s-bgalpha" type="range" autocomplete="off" min="0" max="100" step="2">
+        </label>
         <label class="field">
-          <span><span data-i18n="glassBlur">Glass blur</span>: <b id="s-tblur-val"></b></span>
+          <span><span data-i18n="tileBgBlur">Background blur</span>: <b id="s-tblur-val"></b></span>
           <input id="s-tblur" type="range" autocomplete="off" min="0" max="30" step="1">
         </label>
         <label class="switch"><input id="s-border" type="checkbox" autocomplete="off"><span data-i18n="glassBorder">Border</span></label>
@@ -252,7 +316,6 @@
     <p id="s-version" class="version"></p>
   </aside>
 
-  <script src="compat.js"></script>
   <script src="shared.js"></script>
   <script src="toast.js"></script>
   <script src="start.js"></script>

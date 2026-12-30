@@ -31,6 +31,9 @@
   async function load() {
     S = await flowLoad();
     L = TXT[S.lang] || TXT.en;
+    // Notes are disabled by default. Don't read the potentially large notes
+    // object on every page unless this module is actually enabled.
+    if (!S.modules.notes) { note = null; scope = "site"; return null; }
     const { notes = {}, notesUi = null } = await browser.storage.local.get(["notes", "notesUi"]);
     if (notes[KEY.page]) { note = notes[KEY.page]; scope = "page"; }
     else if (notes[KEY.site]) { note = notes[KEY.site]; scope = "site"; }
@@ -139,6 +142,7 @@
   async function open() {
     if (ui) { close(); return; }                       // shortcut again = close
     const pos = await load();
+    if (!S || !S.modules.notes) return;
     hidePill();
     const { h, root, style } = hostEl();
     const ta = el("textarea", "");
@@ -166,7 +170,8 @@
 
     const savePos = () => browser.storage.local.set({ notesUi: {
       x: card.offsetLeft / innerWidth, y: card.offsetTop / innerHeight, w: card.offsetWidth, h: card.offsetHeight } });
-    new ResizeObserver(() => { clearTimeout(card._rt); card._rt = setTimeout(savePos, 300); }).observe(card);
+    const ro = new ResizeObserver(() => { clearTimeout(card._rt); card._rt = setTimeout(savePos, 300); });
+    ro.observe(card);
 
     head.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 || e.target.closest("button")) return;
@@ -197,20 +202,29 @@
     del.addEventListener("click", () => { ta.value = ""; save().then(close); });
     x.addEventListener("click", close);
     card.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } });
-    ui = { h, card, style };
+    ui = { h, card, style, ro };
     setTimeout(() => ta.focus(), 50);
   }
 
   function close() {
     if (!ui) return;
-    const { h, card } = ui;
+    const { h, card, ro } = ui;
     ui = null;
     clearTimeout(saveTimer);
+    clearTimeout(card._rt);
+    if (ro) ro.disconnect();
     card.classList.add("out");
     setTimeout(() => { h.remove(); if (note && !S.notesOpts.autoOpen) showPill(); }, 200);
   }
 
-  browser.storage.onChanged.addListener(async (c) => {
+  browser.storage.onChanged.addListener(async (c, area) => {
+    if (area && area !== "local") return;
+    if (c.modules) {
+      const pos = await load();
+      if (!S?.modules.notes) { hidePill(); if (ui) close(); return; }
+      if (note) { if (S.notesOpts.autoOpen) open(); else showPill(); }
+      return;
+    }
     if (!c.theme && !c.customThemes && !c.color1 && !c.color2) return;
     S = await flowLoad();
     const nextCss = css(flowThemeTokens(S));

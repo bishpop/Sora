@@ -9,9 +9,11 @@
 
   let frame = null, oldOverflow = "", cachedS = null;
   const loadTheme = async () => { if (!flowContextAlive()) return null; cachedS = await flowLoad(); return cachedS; };
-  loadTheme();
-  browser.storage.onChanged.addListener((c) => {
-    if (c.theme || c.customThemes || c.color1 || c.color2) loadTheme();
+  // Most pages never show a Flow overlay. Avoid a storage read on every
+  // navigation; load the theme lazily when the first toast/palette/space appears.
+  browser.storage.onChanged.addListener((c, area) => {
+    if (area && area !== "local") return;
+    if (cachedS && (c.theme || c.customThemes || c.color1 || c.color2)) loadTheme();
   });
 
   function close() {

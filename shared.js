@@ -16,7 +16,7 @@ const FLOW_DEFAULTS = {
   color2: "#4fe3e0",
   theme: "windrad",                         // chosen theme (built-in key or own theme id)
   customThemes: [],                         // [{ id, name, stops[4], accent, second, text, panel }]
-  modules: { palette: true, startpage: false, archive: false, spaces: false, player: false, notes: false, boosts: false, youtube: false, ytmusic: true, instagram: true, volume: false, pinned: true },
+  modules: { palette: true, startpage: true, archive: false, spaces: false, player: false, notes: false, boosts: false, youtube: false, ytmusic: true, instagram: true, facebook: true, google: true, webthemes: true, volume: false, pinned: true },
   instagram: { showBar: "hover", speed: true, seekKeys: true },
   pinned: { mode: "host", preventClose: true, allowAuth: true, resetToHome: false },
   archive: {
@@ -50,10 +50,10 @@ const FLOW_I18N = {
     c_pin: "Pin / unpin tab", c_mute: "Mute / unmute tab", c_reload: "Reload tab",
     c_copyLink: "Copy link", c_moveWindow: "Move tab to new window", c_closeOthers: "Close other tabs",
     c_unloadOthers: "Unload other tabs (free memory)", c_bookmark: "Bookmark this page",
-    c_reader: "Toggle reader view", c_settings: "Windrad Flow settings",
+    c_reader: "Toggle reader view", c_settings: "Sora settings",
     copied: "Link copied",
     // settings page
-    settingsTitle: "Windrad Flow – Settings", general: "General", language: "Language",
+    settingsTitle: "Sora – Settings", general: "General", language: "Language",
     colors: "Colors", color1: "Color 1", color2: "Color 2", resetColors: "Reset to pink / teal",
     modules: "Modules", modulesHint: "Switch every part on or off. Switched-off modules don't run at all.",
     m_palette: "Command bar", m_archive: "Auto-archive tabs", m_spaces: "Spaces", m_player: "Mini player",
@@ -65,8 +65,8 @@ const FLOW_I18N = {
     openInHint: "Hold Shift while pressing Enter to use the other option.",
     sources: "Search in", s_tabs: "Open tabs", s_bookmarks: "Bookmarks", s_history: "History",
     engine: "Search engine",
-    paletteHint: "Also opens with a click on the Windrad Flow icon in the toolbar.",
-    backup: "Backup", backupHint: "Saves all Windrad Flow settings to a file.",
+    paletteHint: "Also opens with a click on the Sora icon in the toolbar.",
+    backup: "Backup", backupHint: "Saves all Sora settings to a file.",
     export: "Export", import: "Import", imported: "Backup imported.", importFailed: "This file is not a valid backup.",
     saved: "Saved", version: "Version {v}",
     // archive
@@ -100,7 +100,7 @@ const FLOW_I18N = {
     plPipTitle: "Watch the video in a small window", plPipHint: "Firefox has this built in: Picture-in-Picture. The video floats above everything, can be dragged and resized. On the video tab press Ctrl + Shift + ] – or let it open by itself when you switch tabs: about:config → media.videocontrols.picture-in-picture.enable-when-switching-tabs.enabled = true (if your Firefox has this entry).",
     changeShortcut: "Change", shortcutChromium: "In Chromium browsers shortcuts are changed on the browser's own page – click to open it.",
     shortcutsTitle: "Keyboard shortcuts", shortcutsHint: "Click a shortcut and press the new keys. Esc cancels, ↺ resets it.",
-    cmdMenu: "Open the Windrad Flow menu", cmdCopyUrlT: "Copy the page address",
+    cmdMenu: "Open the Sora menu", cmdCopyUrlT: "Copy the page address",
     theme: "Theme", chooseTheme: "Choose theme…", themeHint: "A theme sets Color 1 and Color 2 everywhere – in Flow, on your start page and (with “My theme”) on YouTube.",
     themesTitle: "Themes", builtIn: "Built-in", yourThemes: "Your themes", newTheme: "New theme", editTheme: "Edit theme",
     themeName: "Name", tAccent: "Color 1 (accent)", tSecond: "Color 2", tText: "Text", tStops: "Background gradient",
@@ -122,11 +122,56 @@ const FLOW_I18N = {
     volReelsStep: "Step per wheel notch (Reels)",
     volume: "Volume", volLimited: "Uses Tab Boost for protected media.", volReset: "Reset to 100 %",
     m_startpage: "Start page (New tab)", startpageTitle: "Start page",
-    startpageHint: "Optionally replace the browser's new tab page with Windrad Start (clock, quick links, notes, to-do, synced theme).",
-    startpageOffNote: "When switched off, your browser uses its own native new tab page without any redirect.",
-    startpageOpen: "Open Windrad start page", c_openStartpage: "Open Windrad start page",
-    m_instagram: "Instagram Timeline", igTitle: "Instagram Timeline",
-    igHint: "Adds a floating theme-glass video timeline with scrubber, timecode, speed control and arrow-key seeking to Instagram Reels and feed videos.",
+    startpageHint: "Optionally replace the browser's new tab page with Sora Start (clock, quick links, notes, to-do, synced theme).",
+    startpageOffNote: "When switched off, new tabs open as a clean blank page with an empty address bar (to restore the browser's built-in page completely, disable the New Tab override in extension settings).",
+    startpageOpen: "Open Sora start page", c_openStartpage: "Open Sora start page",
+    navSora: "Sora", navSites: "Site Themes", navWorkflow: "Workflow & Media", navSystem: "System",
+    searchSettings: "Filter settings …", searchNoMatch: "No matching settings",
+    activeCount: "{on} / {total} active", configure: "Configure",
+    shieldsTitle: "Tracker Statistics",
+    shieldsHint: "Counts blocked trackers, ads, and surrogate redirects from Brave Shields or your adblocker in real time and displays them as a subtle floating readout on your Start page.",
+    shieldsShow: "Show Tracker Statistics on Start page",
+    shieldsBlocked: "Trackers blocked",
+    shieldsSaved: "Bandwidth saved",
+    shieldsTime: "Time saved",
+    shieldsLiveStatus: "Live detected: {n} · Last blocked: {host}",
+    shieldsLiveWaiting: "Live detected: 0 — visit any site with Brave Shields or an adblocker active to verify.",
+    shieldsOffsetTitle: "Carry over existing totals (optional)",
+    shieldsOffsetHint: "Enter your previous browser numbers once so Sora continues counting seamlessly from there.",
+    shieldsOffsetBlocked: "Starting offset: blocked",
+    shieldsOffsetMb: "Starting offset: saved MB",
+    shieldsApply: "Apply offset",
+    shieldsReset: "Reset counter",
+    shieldsConfirmReset: "Reset Tracker Statistics counter and offset to 0?",
+    shieldsDesignTitle: "Widget appearance",
+    shieldsStyleLbl: "Style", shieldsSizeLbl: "Size", shieldsAlphaLbl: "Background opacity", shieldsBlurLbl: "Background blur",
+    shieldsBorderLbl: "Show border", shieldsTitleLbl: "Show title",
+    st_glass: "Glass", st_pill: "Pill", st_bento: "Bento", st_minimal: "Minimal", st_solid: "Solid",
+    tabFavTitle: "New Tab icon (Favicon)",
+    tabFavHint: "Replaces the star icon in the browser tab bar with your own uploaded image (.png, .ico, .svg, .webp) or an emoji.",
+    tabFavUpload: "Upload icon", tabFavEmoji: "Emoji", tabFavReset: "Restore star",
+    m_instagram: "Instagram", igTitle: "Instagram",
+    igHint: "Adaptive theme design (incl. Direct Messenger line fix) plus floating theme-glass video timeline with scrubber, speed control and arrow-key seeking.",
+    igDesign: "Adaptive design", ig_colors: "Enable adaptive Instagram theme", ig_gradient: "Seamless theme background gradient", ig_glass: "Glassmorphism blur for navigation & dialogs", ig_cleanDirect: "Clean Direct / Messenger dividers & scrollbars", ig_font: "Clean Inter / system UI font",
+    m_facebook: "Facebook & Messenger", fbTitle: "Facebook & Messenger",
+    fbHint: "Adaptive theme design for facebook.com and messenger.com — follows your active Sora theme, built-in presets or custom colors.",
+    fb_colors: "Enable adaptive Facebook & Messenger theme", fb_gradient: "Seamless Aurora / theme background gradient", fb_glass: "Glassmorphism blur for header, menus & chat dock", fb_cleanMsg: "Clean Messenger dividers & remove scrollbar lines", fb_font: "Clean Inter / system UI font",
+    c_facebook: "Facebook settings", pa_fb: "Facebook",
+    m_google: "Google Search", ggTitle: "Google Search",
+    ggHint: "Adaptive theme design for Google Search — automatically adapts Google's dynamic color tokens and new sidebars to your Flow theme.",
+    gg_colors: "Enable adaptive Google Search theme", gg_gradient: "Seamless theme background gradient", gg_glass: "Glassmorphism blur for search bar, header & panels", gg_sidebarFix: "Auto-adapt new Google sidebars & collapsible drawers",
+    c_google: "Google settings", pa_gg: "Google",
+    m_webthemes: "Web Themes (GitHub, Reddit, AI & Drive)", wtTitle: "Web Themes",
+    wtHint: "Applies your active Sora theme dynamically to GitHub, Reddit, Gemini, NotebookLM, Google Drive, Gmail, Wikipedia — and optionally across all other websites.",
+    wt_colors: "Enable adaptive Web Themes", wt_gradient: "Seamless theme background gradient", wt_glass: "Glassmorphism blur for headers, sidebars & dialogs",
+    wt_sites: "Supported websites (native tokens)",
+    wt_github: "GitHub & Gist (github.com)", wt_reddit: "Reddit (reddit.com)",
+    wt_gemini: "Google Gemini (gemini.google.com)", wt_notebooklm: "NotebookLM (notebooklm.google.com / notebook.google.com)",
+    wt_drive: "Google Drive (drive.google.com)", wt_gmail: "Gmail (mail.google.com)", wt_wikipedia: "Wikipedia (wikipedia.org)",
+    wt_allSites: "Auto-adapt all other websites (matching polarity, no image inversion)",
+    wt_allSitesHint: "Harmonizes detected CSS theme variables, dark surfaces, accents, selection and scrollbars on any other website without inverting photos or videos.",
+    wt_exclude: "Exclude domains from Auto-Adapt", wt_excludeHint: "One domain per line, e.g. figma.com",
+    c_webthemes: "Web Themes settings", pa_webtheme: "Web Theme",
     igDisplay: "Timeline visibility", igHover: "Show on hover / interaction", igAlways: "Always visible",
     igSpeed: "Show playback speed button (0.5× – 2×)", igSeekKeys: "Arrow keys ← / → seek ±5 seconds",
     copyCleaned: "Clean",
@@ -182,7 +227,9 @@ const FLOW_I18N = {
     openSettings: "Settings", done: "Done", searchHint: "Ctrl + Space opens the floating search on web pages",
     noModulesHint: "Switch on more modules in the settings.",
     newContainer: "+ New container for this space",
-    needPrivate: "Allow Windrad Flow in incognito / private windows first (chrome://extensions → Windrad Flow → Details → Allow in Incognito).",
+    needPrivate: FLOW_IS_FIREFOX
+      ? "Allow Sora in private windows first (about:addons → Sora → Run in Private Windows → Allow)."
+      : "Allow Sora in incognito / private windows first (chrome://extensions → Sora → Details → Allow in Incognito).",
     nothingClosed: "No closed tab to restore.", failed: "Didn't work",
     spaceHome: "Private", spaceStudy: "Study", spaceProjects: "Projects",
     advanced: "Advanced", containerHint: "Optional: a Firefox container per space, e.g. a separate Google account. New empty tabs in that space open in it.",
@@ -200,9 +247,9 @@ const FLOW_I18N = {
     c_pin: "Tab anheften / lösen", c_mute: "Tab stumm / laut", c_reload: "Tab neu laden",
     c_copyLink: "Link kopieren", c_moveWindow: "Tab in neues Fenster verschieben", c_closeOthers: "Andere Tabs schließen",
     c_unloadOthers: "Andere Tabs entladen (Speicher freigeben)", c_bookmark: "Seite als Lesezeichen speichern",
-    c_reader: "Leseansicht an / aus", c_settings: "Windrad-Flow-Einstellungen",
+    c_reader: "Leseansicht an / aus", c_settings: "Sora-Einstellungen",
     copied: "Link kopiert",
-    settingsTitle: "Windrad Flow – Einstellungen", general: "Allgemein", language: "Sprache",
+    settingsTitle: "Sora – Einstellungen", general: "Allgemein", language: "Sprache",
     colors: "Farben", color1: "Farbe 1", color2: "Farbe 2", resetColors: "Auf Pink / Teal zurücksetzen",
     modules: "Module", modulesHint: "Jeden Teil einzeln an- oder ausschalten. Ausgeschaltete Module laufen gar nicht.",
     m_palette: "Befehlsleiste", m_archive: "Tabs automatisch archivieren", m_spaces: "Spaces", m_player: "Mini-Player",
@@ -214,8 +261,8 @@ const FLOW_I18N = {
     openInHint: "Mit Umschalt + Enter nimmst du jeweils die andere Variante.",
     sources: "Durchsuchen", s_tabs: "Offene Tabs", s_bookmarks: "Lesezeichen", s_history: "Verlauf",
     engine: "Suchmaschine",
-    paletteHint: "Öffnet sich auch mit einem Klick auf das Windrad-Flow-Symbol in der Symbolleiste.",
-    backup: "Sicherung", backupHint: "Speichert alle Windrad-Flow-Einstellungen in eine Datei.",
+    paletteHint: "Öffnet sich auch mit einem Klick auf das Sora-Symbol in der Symbolleiste.",
+    backup: "Sicherung", backupHint: "Speichert alle Sora-Einstellungen in eine Datei.",
     export: "Exportieren", import: "Importieren", imported: "Sicherung importiert.", importFailed: "Diese Datei ist keine gültige Sicherung.",
     saved: "Gespeichert", version: "Version {v}",
     secArchive: "Archiv", restore: "Wiederherstellen", archivedAgo: "archiviert {t}",
@@ -247,7 +294,7 @@ const FLOW_I18N = {
     plPipTitle: "Video in einem kleinen Fenster sehen", plPipHint: "Das kann Firefox schon selbst: Bild-im-Bild. Das Video schwebt über allem, lässt sich verschieben und in der Größe ändern. Auf dem Video-Tab Strg + Umschalt + ] drücken – oder es beim Tab-Wechsel automatisch öffnen lassen: about:config → media.videocontrols.picture-in-picture.enable-when-switching-tabs.enabled = true (falls es den Eintrag bei dir gibt).",
     changeShortcut: "Ändern", shortcutChromium: "In Chromium-Browsern änderst du Kürzel auf der eigenen Seite des Browsers – klick, um sie zu öffnen.",
     shortcutsTitle: "Tastenkürzel", shortcutsHint: "Auf ein Kürzel klicken und die neuen Tasten drücken. Esc bricht ab, ↺ setzt zurück.",
-    cmdMenu: "Windrad-Flow-Menü öffnen", cmdCopyUrlT: "Adresse der Seite kopieren",
+    cmdMenu: "Sora-Menü öffnen", cmdCopyUrlT: "Adresse der Seite kopieren",
     theme: "Theme", chooseTheme: "Theme wählen…", themeHint: "Ein Theme setzt Farbe 1 und Farbe 2 überall – in Flow, auf deiner Startseite und (mit „Mein Theme“) auf YouTube.",
     themesTitle: "Themes", builtIn: "Mitgeliefert", yourThemes: "Deine Themes", newTheme: "Neues Theme", editTheme: "Theme bearbeiten",
     themeName: "Name", tAccent: "Farbe 1 (Akzent)", tSecond: "Farbe 2", tText: "Text", tStops: "Hintergrund-Verlauf",
@@ -269,11 +316,56 @@ const FLOW_I18N = {
     volReelsStep: "Schritt pro Mausrad-Raste (Reels)",
     volume: "Lautstärke", volLimited: "Nutzt Tab-Boost für geschützte Medien.", volReset: "Auf 100 % zurücksetzen",
     m_startpage: "Startseite (Neuer Tab)", startpageTitle: "Startseite",
-    startpageHint: "Ersetzt optional die Neue-Tab-Seite durch Windrad Start (Uhr, Schnellzugriffe, Notizen, To-do, passend zum Theme).",
-    startpageOffNote: "Wenn ausgeschaltet, bleibt die normale Neue-Tab-Seite deines Browsers komplett unverändert.",
-    startpageOpen: "Windrad-Startseite öffnen", c_openStartpage: "Windrad-Startseite öffnen",
-    m_instagram: "Instagram Timeline", igTitle: "Instagram Timeline",
-    igHint: "Fügt Instagram Reels und Feed-Videos eine schwebende Theme-Glas-Timeline mit Scrubber, Zeitcode, Tempo und Pfeiltasten hinzu.",
+    startpageHint: "Ersetzt optional die Neue-Tab-Seite durch Sora Start (Uhr, Schnellzugriffe, Notizen, To-do, passend zum Theme).",
+    startpageOffNote: "Wenn ausgeschaltet, öffnet sich ein sauberer leerer Tab mit leerer Adressleiste (für die native Browser-Startseite kannst du die Neue-Tab-Überschreibung in den Erweiterungs-Einstellungen deaktivieren).",
+    startpageOpen: "Sora-Startseite öffnen", c_openStartpage: "Sora-Startseite öffnen",
+    navSora: "Sora", navSites: "Seiten-Themes", navWorkflow: "Workflow & Medien", navSystem: "System",
+    searchSettings: "Einstellungen filtern …", searchNoMatch: "Keine passenden Einstellungen",
+    activeCount: "{on} / {total} aktiv", configure: "Konfigurieren",
+    shieldsTitle: "Tracker-Statistik",
+    shieldsHint: "Zählt blockierte Tracker, Werbung und Surrogat-Redirects von Brave Shields oder deinem Adblocker live und zeigt sie als dezente Anzeige auf deiner Startseite.",
+    shieldsShow: "Tracker-Statistik auf der Startseite anzeigen",
+    shieldsBlocked: "Tracker blockiert",
+    shieldsSaved: "Bandbreite gespart",
+    shieldsTime: "Zeit gespart",
+    shieldsLiveStatus: "Live erkannt: {n} · Zuletzt blockiert: {host}",
+    shieldsLiveWaiting: "Live erkannt: 0 — besuche eine Seite mit aktivem Brave Shields oder Adblocker zum Prüfen.",
+    shieldsOffsetTitle: "Bestehende Werte übernehmen (optional)",
+    shieldsOffsetHint: "Trage einmalig deine bisherigen Browser-Werte ein, damit Sora nahtlos ab dort weiterzählt.",
+    shieldsOffsetBlocked: "Startwert: Blockiert",
+    shieldsOffsetMb: "Startwert: Gesparte MB",
+    shieldsApply: "Startwert übernehmen",
+    shieldsReset: "Zähler zurücksetzen",
+    shieldsConfirmReset: "Tracker-Statistik und Startwert auf 0 zurücksetzen?",
+    shieldsDesignTitle: "Widget-Design",
+    shieldsStyleLbl: "Stil", shieldsSizeLbl: "Größe", shieldsAlphaLbl: "Hintergrund-Deckkraft", shieldsBlurLbl: "Hintergrund-Unschärfe",
+    shieldsBorderLbl: "Rahmen anzeigen", shieldsTitleLbl: "Titel anzeigen",
+    st_glass: "Glas", st_pill: "Pille", st_bento: "Bento", st_minimal: "Minimal", st_solid: "Deckend",
+    tabFavTitle: "Neuer-Tab-Icon (Favicon)",
+    tabFavHint: "Ersetzt den Stern oben im Browser-Tab durch ein eigenes hochgeladenes Bild (.png, .ico, .svg, .webp) oder ein Emoji.",
+    tabFavUpload: "Icon hochladen", tabFavEmoji: "Emoji", tabFavReset: "Standard-Stern",
+    m_instagram: "Instagram", igTitle: "Instagram",
+    igHint: "Adaptives Theme-Design (inkl. Direct-Messenger-Linien-Fix) plus schwebende Theme-Glas-Video-Timeline mit Scrubber, Tempo und Pfeiltasten.",
+    igDesign: "Adaptives Design", ig_colors: "Adaptives Instagram-Design aktivieren", ig_gradient: "Nahtloser Theme-Hintergrundverlauf", ig_glass: "Glassmorphism-Blur für Navigation & Menüs", ig_cleanDirect: "Saubere Direct-/Messenger-Trennlinien & Scrollbars", ig_font: "Saubere Inter-/System-Schriftart",
+    m_facebook: "Facebook & Messenger", fbTitle: "Facebook & Messenger",
+    fbHint: "Adaptives Theme-Design für facebook.com und messenger.com — passt sich automatisch deinem aktiven Sora-Theme, Presets oder eigenen Farben an.",
+    fb_colors: "Adaptives Facebook- & Messenger-Design aktivieren", fb_gradient: "Nahtloser Aurora-/Theme-Hintergrundverlauf", fb_glass: "Glassmorphism-Blur für Header, Menüs & Chat-Fenster", fb_cleanMsg: "Saubere Messenger-Trennlinien & Scrollbar-Linien entfernen", fb_font: "Saubere Inter-/System-Schriftart",
+    c_facebook: "Facebook-Einstellungen", pa_fb: "Facebook",
+    m_google: "Google Suche", ggTitle: "Google Suche",
+    ggHint: "Adaptives Theme-Design für die Google-Suche — passt Googles dynamische Farb-Tokens und die neue Sidebar automatisch deinem Flow-Theme an.",
+    gg_colors: "Adaptives Google-Design aktivieren", gg_gradient: "Nahtloser Theme-Hintergrundverlauf", gg_glass: "Glassmorphism-Blur für Suchleiste, Header & Panels", gg_sidebarFix: "Neue Google-Sidebar & Drawer automatisch anpassen",
+    c_google: "Google-Einstellungen", pa_gg: "Google",
+    m_webthemes: "Web-Themes (GitHub, Reddit, AI & Drive)", wtTitle: "Web-Themes",
+    wtHint: "Wendet dein aktives Sora-Theme dynamisch auf GitHub, Reddit, Gemini, NotebookLM, Google Drive, Gmail, Wikipedia — und optional auf alle weiteren Websites an.",
+    wt_colors: "Adaptive Web-Themes aktivieren", wt_gradient: "Nahtloser Theme-Hintergrundverlauf", wt_glass: "Glassmorphism-Blur für Header, Sidebars & Menüs",
+    wt_sites: "Unterstützte Websites (native Design-Tokens)",
+    wt_github: "GitHub & Gist (github.com)", wt_reddit: "Reddit (reddit.com)",
+    wt_gemini: "Google Gemini (gemini.google.com)", wt_notebooklm: "NotebookLM (notebooklm.google.com / notebook.google.com)",
+    wt_drive: "Google Drive (drive.google.com)", wt_gmail: "Gmail (mail.google.com)", wt_wikipedia: "Wikipedia (wikipedia.org)",
+    wt_allSites: "Alle weiteren Websites automatisch anpassen (ohne Bild-Invertierung)",
+    wt_allSitesHint: "Passt erkannte CSS-Theme-Variablen, dunkle Flächen, Akzente, Textauswahl und Scrollbars auf beliebigen Websites an, ohne Bilder oder Videos zu invertieren.",
+    wt_exclude: "Domains von Auto-Anpassung ausschließen", wt_excludeHint: "Eine Domain pro Zeile, z. B. figma.com",
+    c_webthemes: "Web-Themes-Einstellungen", pa_webtheme: "Web-Theme",
     igDisplay: "Sichtbarkeit der Timeline", igHover: "Bei Hover / Interaktion", igAlways: "Immer sichtbar",
     igSpeed: "Geschwindigkeits-Button anzeigen (0,5× – 2×)", igSeekKeys: "Pfeiltasten ← / → spulen ±5 Sekunden",
     copyCleaned: "Bereinigt",
@@ -329,7 +421,9 @@ const FLOW_I18N = {
     openSettings: "Einstellungen", done: "Erledigt", searchHint: "Strg + Leertaste öffnet auf Webseiten die schwebende Suche",
     noModulesHint: "Weitere Module kannst du in den Einstellungen einschalten.",
     newContainer: "+ Neuer Container für diesen Space",
-    needPrivate: "Erlaube Windrad Flow zuerst in privaten Fenstern (Erweiterungen → Windrad Flow → Details → Im Inkognito-/Privatmodus zulassen).",
+    needPrivate: FLOW_IS_FIREFOX
+      ? "Erlaube Sora zuerst in privaten Fenstern (about:addons → Sora → In privaten Fenstern ausführen → Erlauben)."
+      : "Erlaube Sora zuerst in privaten Fenstern (chrome://extensions → Sora → Details → Im Inkognito-Modus zulassen).",
     nothingClosed: "Kein geschlossener Tab zum Wiederherstellen.", failed: "Hat nicht geklappt",
     spaceHome: "Privat", spaceStudy: "Uni", spaceProjects: "Projekte",
     advanced: "Erweitert", containerHint: "Optional: ein Firefox-Container pro Space, z. B. ein eigenes Google-Konto. Neue leere Tabs in diesem Space öffnen sich darin.",
@@ -361,20 +455,49 @@ async function flowStorageGet(keys, retries = 4) {
   return {};
 }
 
+// All content scripts share one settings snapshot. Without this cache each
+// script independently reads the same settings during every page navigation.
+let FLOW_LOAD_CACHE = null;
+let FLOW_LOAD_PENDING = null;
+let FLOW_LOAD_VERSION = 0;
+if (globalThis.browser?.storage?.onChanged) {
+  const FLOW_DEFAULT_KEYS = Object.keys(FLOW_DEFAULTS);
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area && area !== "local") return;
+    if (FLOW_DEFAULT_KEYS.some((key) => Object.prototype.hasOwnProperty.call(changes, key))) {
+      FLOW_LOAD_VERSION++;
+      FLOW_LOAD_CACHE = null;
+      FLOW_LOAD_PENDING = null;
+    }
+  });
+}
+
 async function flowLoad() {
-  const raw = await flowStorageGet(Object.keys(FLOW_DEFAULTS));
-  const S = structuredClone(FLOW_DEFAULTS);
-  for (const k of Object.keys(FLOW_DEFAULTS)) {
-    if (raw[k] === undefined) continue;
-    S[k] = typeof FLOW_DEFAULTS[k] === "object" && !Array.isArray(FLOW_DEFAULTS[k])
-      ? { ...FLOW_DEFAULTS[k], ...raw[k] } : raw[k];
+  if (FLOW_LOAD_CACHE) return structuredClone(FLOW_LOAD_CACHE);
+  if (!FLOW_LOAD_PENDING) {
+    const requestVersion = FLOW_LOAD_VERSION;
+    const request = (async () => {
+      const raw = await flowStorageGet(Object.keys(FLOW_DEFAULTS));
+      const S = structuredClone(FLOW_DEFAULTS);
+      for (const k of Object.keys(FLOW_DEFAULTS)) {
+        if (raw[k] === undefined) continue;
+        S[k] = typeof FLOW_DEFAULTS[k] === "object" && !Array.isArray(FLOW_DEFAULTS[k])
+          ? { ...FLOW_DEFAULTS[k], ...raw[k] } : raw[k];
+      }
+      S.palette.sources = { ...FLOW_DEFAULTS.palette.sources, ...(raw.palette && raw.palette.sources) };
+      if (!Array.isArray(S.spaces)) S.spaces = [];
+      if (!Array.isArray(S.customThemes)) S.customThemes = [];
+      flowSetThemes(S.theme, S.customThemes);
+      for (const k of ["color1", "color2"]) if (!FLOW_HEX.test(S[k])) S[k] = FLOW_DEFAULTS[k];
+      if (requestVersion === FLOW_LOAD_VERSION) FLOW_LOAD_CACHE = S;
+      return S;
+    })();
+    let pending;
+    pending = request.finally(() => { if (FLOW_LOAD_PENDING === pending) FLOW_LOAD_PENDING = null; });
+    FLOW_LOAD_PENDING = pending;
   }
-  S.palette.sources = { ...FLOW_DEFAULTS.palette.sources, ...(raw.palette && raw.palette.sources) };
-  if (!Array.isArray(S.spaces)) S.spaces = [];
-  if (!Array.isArray(S.customThemes)) S.customThemes = [];
-  flowSetThemes(S.theme, S.customThemes);
-  for (const k of ["color1", "color2"]) if (!FLOW_HEX.test(S[k])) S[k] = FLOW_DEFAULTS[k];
-  return S;
+  const pending = FLOW_LOAD_PENDING;
+  return structuredClone(await pending);
 }
 
 function flowT(S, key, vars = {}) {
@@ -699,7 +822,7 @@ const FLOW_CMD_ICONS = {
   newTab: "plus", newWindow: "window", privateWindow: "private", closeTab: "close", reopen: "undo",
   duplicate: "copy", pin: "pin", mute: "volume", reload: "reload", copyLink: "link", moveWindow: "external",
   closeOthers: "broom", unloadOthers: "moon", bookmark: "star", reader: "book", archiveNow: "archive",
-  openArchive: "archive", noteThis: "note", boostThis: "bolt", toggleDark: "moon", youtube: "play", ytmusic: "music", openStartpage: "star",
+  openArchive: "archive", noteThis: "note", boostThis: "bolt", toggleDark: "moon", youtube: "play", ytmusic: "music", facebook: "globe", google: "search", webthemes: "globe", openStartpage: "star",
   hibernateTab: "moon", hibernatePinned: "moon", resetPinned: "undo",
   newSpace: "plus", nextSpace: "next", prevSpace: "prev", settings: "gear",
 };
@@ -758,6 +881,9 @@ const FLOW_COMMANDS = [
   { id: "toggleDark",    keys: "dark mode night dunkel dunkelmodus nacht", module: "boosts" },
   { id: "youtube",       keys: "youtube shorts farben colors yt", module: "youtube" },
   { id: "ytmusic",       keys: "youtube music ytm musik glass blur design", module: "ytmusic" },
+  { id: "facebook",      keys: "facebook messenger fb design theme colors farben", module: "facebook" },
+  { id: "google",        keys: "google search suche sidebar design theme colors farben", module: "google" },
+  { id: "webthemes",     keys: "web themes github reddit gemini notebooklm drive gmail wikipedia design farben", module: "webthemes" },
   { id: "openStartpage", keys: "start startpage newtab home startseite" },
   { id: "settings",      keys: "settings options einstellungen flow" },
 ];
@@ -765,7 +891,7 @@ const FLOW_COMMANDS = [
 /* ---------------- YouTube ------------------------------------------------- */
 // the palettes of the Windrad theme: 4 gradient stops, accent, 2nd color, text, panel
 const FLOW_PALETTES = {
-  windrad:  { name: "Windrad",        stops: ["#0f2a3a", "#1d2a4a", "#2c2144", "#321f3c"], accent: "#ff7a95", second: "#4fe3e0", text: "#eee7f6", panel: "#142636" },
+  windrad:  { name: "Sora",           stops: ["#0f2a3a", "#1d2a4a", "#2c2144", "#321f3c"], accent: "#ff7a95", second: "#4fe3e0", text: "#eee7f6", panel: "#142636" },
   aurora:   { name: "Aurora",         stops: ["#0b1f2a", "#0f2a33", "#12303a", "#1a2f3f"], accent: "#5fe0a8", second: "#8b9cff", text: "#e6f4ef", panel: "#10262a" },
   lavender: { name: "Lavender Night", stops: ["#16142b", "#1e1a3a", "#2a2048", "#32213f"], accent: "#b18cff", second: "#ff9ccf", text: "#eeeaf8", panel: "#1c1932" },
   ember:    { name: "Ember",          stops: ["#1c1512", "#251a16", "#2e1d18", "#351f1a"], accent: "#ff9a5c", second: "#ffd166", text: "#f5ece6", panel: "#241a16" },
@@ -839,6 +965,54 @@ const FLOW_YTM_DEFAULTS = {
   startVolumeValue: 25,
   wheel: true,
   step: 5,
+};
+const FLOW_FB_DEFAULTS = {
+  colors: true,
+  preset: "theme",
+  custom: flowYtColors("windrad"),
+  gradient: true,
+  glass: true,
+  blur: 18,
+  cleanMessenger: true,
+  font: true,
+};
+const FLOW_IG_THEME_DEFAULTS = {
+  colors: true,
+  preset: "theme",
+  custom: flowYtColors("windrad"),
+  gradient: true,
+  glass: true,
+  blur: 18,
+  cleanDirect: true,
+  font: false,
+};
+const FLOW_GG_DEFAULTS = {
+  colors: true,
+  preset: "theme",
+  custom: flowYtColors("windrad"),
+  gradient: true,
+  glass: true,
+  blur: 18,
+  sidebarFix: true,
+};
+const FLOW_WEB_DEFAULTS = {
+  colors: true,
+  preset: "theme",
+  custom: flowYtColors("windrad"),
+  gradient: true,
+  glass: true,
+  blur: 18,
+  sites: {
+    github: true,
+    reddit: true,
+    gemini: true,
+    notebooklm: true,
+    drive: true,
+    gmail: true,
+    wikipedia: true,
+  },
+  allSites: false,
+  exclude: [],
 };
 
 /* ---------------- dark mode (Dark Reader–style filter) --------------------
@@ -939,7 +1113,8 @@ function flowDarkTextColor(dark, accent) {
 Object.assign(globalThis, {
   FLOW_IS_FIREFOX, FLOW_DEFAULTS, FLOW_I18N, FLOW_HEX, FLOW_VOL_DEFAULTS,
   FLOW_ICON_PATHS, FLOW_CMD_ICONS, FLOW_COMMANDS, FLOW_PALETTES,
-  FLOW_YT_DEFAULTS, FLOW_YTM_DEFAULTS, FLOW_DARK_DEFAULTS, FLOW_TEXT_PRESETS,
+  FLOW_YT_DEFAULTS, FLOW_YTM_DEFAULTS, FLOW_FB_DEFAULTS, FLOW_IG_THEME_DEFAULTS, FLOW_GG_DEFAULTS, FLOW_WEB_DEFAULTS,
+  FLOW_DARK_DEFAULTS, FLOW_TEXT_PRESETS,
   flowContextAlive, flowStorageGet, flowLoad, flowT, flowThemeTokens, flowApplyColors,
   flowOverlayVars, flowSyncSlider, flowResetVolumeHud, flowShowVolumeHud,
   flowEl, flowIcon, flowHost, flowAgo, flowIsLight, flowMix,

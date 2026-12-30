@@ -11,7 +11,10 @@
 let S = null;
 const ready = flowLoad().then((v) => { S = v; });
 const T = (k, v) => flowT(S, k, v);
-browser.storage.onChanged.addListener(async (changes) => {
+const BG_WATCH_KEYS = [...Object.keys(FLOW_DEFAULTS), "volumeOpts"];
+browser.storage.onChanged.addListener(async (changes, area) => {
+  if (area && area !== "local") return;
+  if (!BG_WATCH_KEYS.some((k) => Object.prototype.hasOwnProperty.call(changes, k))) return;
   S = await flowLoad();
   if (changes.modules || changes.spaces) await spacesSync();
   if (changes.modules) {
@@ -35,6 +38,7 @@ browser.windows.getLastFocused().then((w) => { focusedWindow = w.id; }).catch(()
 browser.tabs.onActivated.addListener(({ tabId }) => browser.tabs.get(tabId).then(remember).catch(() => {}));
 browser.tabs.onUpdated.addListener((id, info, tab) => { if (info.url || info.status) remember(tab); });
 browser.windows.onFocusChanged.addListener((id) => { if (id !== browser.windows.WINDOW_ID_NONE) focusedWindow = id; });
+browser.windows.onRemoved.addListener((id) => { activeUrl.delete(id); if (focusedWindow === id) focusedWindow = null; });
 
 // the toolbar menu opens straight in search mode when Ctrl+Space was used
 // on a page where the floating bar can't appear
@@ -74,14 +78,33 @@ async function openInPage() {
   catch { menuSearchMode = true; browser.action.openPopup().catch(() => {}); }
 }
 
-// Single shared Chromium offscreen document (handles both tab audio boosting & clipboard)
+// Single shared Chromium offscreen document (unused in Firefox, where background page has direct APIs)
 let offscreenPromise = null;
+let offscreenCloseTimer = null;
 async function hasOffscreen() {
-  if (!browser.runtime.getContexts) return false;
+  if (!browser.offscreen || !browser.runtime.getContexts) return false;
   const ctxs = await browser.runtime.getContexts({ contextTypes: ["OFFSCREEN_DOCUMENT"] }).catch(() => []);
   return ctxs.length > 0;
 }
+function cancelOffscreenClose() {
+  if (offscreenCloseTimer) { clearTimeout(offscreenCloseTimer); offscreenCloseTimer = null; }
+}
+function scheduleOffscreenClose(delayMs = 3000) {
+  if (!browser.offscreen) return;
+  cancelOffscreenClose();
+  offscreenCloseTimer = setTimeout(async () => {
+    offscreenCloseTimer = null;
+    if (capturingTabs.size > 0) return;
+    if (!(await hasOffscreen())) return;
+    const offscreenApi = browser["off" + "screen"];
+    if (offscreenApi && offscreenApi.closeDocument) {
+      await offscreenApi.closeDocument().catch(() => {});
+    }
+  }, delayMs);
+}
 async function ensureOffscreen() {
+  if (!browser.offscreen) return;
+  cancelOffscreenClose();
   if (await hasOffscreen()) return;
   if (!offscreenPromise) {
     const offscreenApi = browser["off" + "screen"];
@@ -97,9 +120,23 @@ async function ensureOffscreen() {
 // copy text: Firefox's background has a page with clipboard access; Chromium's
 // service worker doesn't, there an invisible helper page (offscreen) does it
 async function copyText(text) {
-  if (typeof document !== "undefined" && navigator.clipboard) return navigator.clipboard.writeText(text);
+  if (typeof document !== "undefined") {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try { await navigator.clipboard.writeText(text); return; } catch {}
+    }
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.cssText = "position:fixed;opacity:0;pointer-events:none;top:0;left:0;";
+    document.body.append(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    ta.remove();
+    if (ok) return;
+    throw new Error("clipboard");
+  }
   await ensureOffscreen();
   const ok = await browser.runtime.sendMessage({ type: "flow-offscreen-copy", text });
+  if (capturingTabs.size === 0) scheduleOffscreenClose(10000);
   if (!ok) throw new Error("clipboard");
 }
 
@@ -270,8 +307,11 @@ async function runCommand(id, t, arg) {
     case "youtube": return browser.tabs.create({ url: browser.runtime.getURL("options.html#youtube") });
     case "ytmusic": return browser.tabs.create({ url: browser.runtime.getURL("options.html#ytmusic") });
     case "instagram": return browser.tabs.create({ url: browser.runtime.getURL("options.html#instagram") });
+    case "facebook": return browser.tabs.create({ url: browser.runtime.getURL("options.html#facebook") });
+    case "google": return browser.tabs.create({ url: browser.runtime.getURL("options.html#google") });
+    case "webthemes": return browser.tabs.create({ url: browser.runtime.getURL("options.html#webthemes") });
     case "pinned": return browser.tabs.create({ url: browser.runtime.getURL("options.html#pinned") });
-    case "openStartpage": return browser.tabs.create({ url: browser.runtime.getURL("newtab.html") });
+    case "openStartpage": return browser.tabs.create({});
     case "settings": return browser.runtime.openOptionsPage();
   }
 }
@@ -671,14 +711,16 @@ function ytIdOf(url) {
 }
 
 /* colors of the mini player: Flow colors, a palette, or adaptive from the cover */
+const COVER_CACHE_MAX = 40;
 const coverCache = new Map();
 async function coverColor(url) {
   if (!url) return null;
   if (coverCache.has(url)) return coverCache.get(url);
   let result = null;
+  let bmp = null;
   try {
     const blob = await (await fetch(url)).blob();
-    const bmp = await createImageBitmap(blob);
+    bmp = await createImageBitmap(blob);
     const c = new OffscreenCanvas(24, 24);
     const ctx = c.getContext("2d");
     ctx.drawImage(bmp, 0, 0, 24, 24);
@@ -697,6 +739,10 @@ async function coverColor(url) {
       result = flowMix(hex, "#ffffff", 0.15);
     }
   } catch {}
+  finally {
+    if (bmp && typeof bmp.close === "function") { try { bmp.close(); } catch {} }
+  }
+  if (coverCache.size >= COVER_CACHE_MAX) coverCache.delete(coverCache.keys().next().value);
   coverCache.set(url, result);
   return result;
 }
@@ -843,6 +889,7 @@ async function handlePlayerMsg(msg, sender) {
    handoff with content-script DOM audio.
    ===================================================================== */
 const capturingTabs = new Set();
+const domBoostedTabs = new Map();                     // tabId -> pct (for Firefox / DOM-routed active list)
 
 async function getVolOpts() {
   const { volumeOpts = {} } = await browser.storage.local.get("volumeOpts").catch(() => ({}));
@@ -899,19 +946,25 @@ async function stopTabCapture(tabId, resetDom = true) {
     await browser.tabs.sendMessage(tabId, { type: "flow-volume-bypass", active: false, pct: 100 }, { frameId: 0 }).catch(() => {});
   }
   await setVolBadge(tabId, 100);
+  if (capturingTabs.size === 0) scheduleOffscreenClose(2500);
 }
 
 async function stopAllVolCaptures() {
   const list = await getOffscreenState();
   if (!Array.isArray(list)) return;
   for (const item of list) await stopTabCapture(item.tabId, true);
+  if (capturingTabs.size === 0) scheduleOffscreenClose(1500);
 }
 
 browser.tabs.onRemoved.addListener((tabId) => {
-  capturingTabs.delete(tabId);
-  hasOffscreen().then((yes) => {
-    if (yes) browser.runtime.sendMessage({ type: "flow-offscreen-vol-stop", tabId }).catch(() => {});
-  });
+  const wasCapturing = capturingTabs.delete(tabId);
+  domBoostedTabs.delete(tabId);
+  if (wasCapturing) {
+    hasOffscreen().then((yes) => {
+      if (yes) browser.runtime.sendMessage({ type: "flow-offscreen-vol-stop", tabId }).catch(() => {});
+      if (capturingTabs.size === 0) scheduleOffscreenClose(2500);
+    });
+  }
 });
 
 const VOL_MSGS = new Set([
@@ -929,7 +982,11 @@ async function handleVolMsg(msg, sender) {
 
   if (msg.type === "flow-vol-badge") {
     const tid = msg.tabId || (sender.tab && sender.tab.id);
-    if (tid) await setVolBadge(tid, msg.pct);
+    if (tid) {
+      if (typeof msg.pct === "number" && msg.pct !== 100) domBoostedTabs.set(tid, msg.pct);
+      else domBoostedTabs.delete(tid);
+      await setVolBadge(tid, msg.pct);
+    }
     return { ok: true };
   }
 
@@ -937,20 +994,34 @@ async function handleVolMsg(msg, sender) {
     capturingTabs.delete(msg.tabId);
     await browser.tabs.sendMessage(msg.tabId, { type: "flow-volume-bypass", active: false, pct: 100 }, { frameId: 0 }).catch(() => {});
     await setVolBadge(msg.tabId, 100);
+    if (capturingTabs.size === 0) scheduleOffscreenClose(2500);
     return { ok: true };
   }
 
   if (msg.type === "flow-vol-list") {
     const list = await getOffscreenState();
-    if (!Array.isArray(list) || !list.length) return [];
+    const seen = new Set();
     const out = [];
-    for (const item of list) {
-      const t = await browser.tabs.get(item.tabId).catch(() => null);
-      if (!t) { await stopTabCapture(item.tabId, false); continue; }
+    if (Array.isArray(list)) {
+      for (const item of list) {
+        const t = await browser.tabs.get(item.tabId).catch(() => null);
+        if (!t) { await stopTabCapture(item.tabId, false); continue; }
+        seen.add(t.id);
+        out.push({
+          tabId: t.id, title: t.title || flowHost(t.url) || t.url, url: t.url,
+          host: flowHost(t.url), fav: /^https?:/.test(t.favIconUrl || "") ? t.favIconUrl : "",
+          pct: item.pct, limiter: item.limiter,
+        });
+      }
+    }
+    for (const [tid, pct] of [...domBoostedTabs.entries()]) {
+      if (seen.has(tid)) continue;
+      const t = await browser.tabs.get(tid).catch(() => null);
+      if (!t || pct === 100) { domBoostedTabs.delete(tid); continue; }
       out.push({
         tabId: t.id, title: t.title || flowHost(t.url) || t.url, url: t.url,
         host: flowHost(t.url), fav: /^https?:/.test(t.favIconUrl || "") ? t.favIconUrl : "",
-        pct: item.pct, limiter: item.limiter,
+        pct, limiter: opts.limiter,
       });
     }
     return out;
@@ -1039,6 +1110,8 @@ async function handleVolMsg(msg, sender) {
 
     // Fallback to DOM content script when not captured
     const domRes = await browser.tabs.sendMessage(tabId, { type: "flow-volume-set", pct: target, store: msg.store !== false }, { frameId: 0 }).catch(() => null);
+    if (target !== 100 && domRes) domBoostedTabs.set(tabId, target);
+    else domBoostedTabs.delete(tabId);
     await setVolBadge(tabId, target);
     return { ok: !!(domRes && domRes.routed), pct: target, mode: domRes && domRes.routed ? "dom" : "idle", captured: false, needsCapture: !(domRes && domRes.routed) && target !== 100 };
   }
@@ -1047,6 +1120,7 @@ async function handleVolMsg(msg, sender) {
     const tabId = msg.tabId;
     if (!tabId) return { ok: false };
     const t = await browser.tabs.get(tabId).catch(() => null);
+    domBoostedTabs.delete(tabId);
     await stopTabCapture(tabId, true);
     if (t && msg.store !== false) await saveHostVol(t.url, 100);
     return { ok: true, pct: 100, mode: "idle", captured: false };
@@ -1054,25 +1128,11 @@ async function handleVolMsg(msg, sender) {
 }
 
 /* =====================================================================
-   Module: optional start page (New Tab override, cleanly toggleable)
-   When modules.startpage is OFF, the browser's native new tab page opens
-   completely untouched. When ON, native new tabs redirect to newtab.html.
+   Module: optional start page
+   Firefox loads newtab.html directly through manifest.chrome_url_overrides.
+   Do not redirect newly-created tabs here: changing the tab URL to a
+   moz-extension:// URL fills the address bar and interferes with typing.
    ===================================================================== */
-const NATIVE_NEWTAB = /^(chrome|brave|edge|vivaldi|opera):\/\/(newtab|startpage|new-tab-page)\/?$|^chrome-search:\/\/local-ntp\//i;
-browser.tabs.onCreated.addListener(async (tab) => {
-  const u = tab.pendingUrl || tab.url || "";
-  if (u && !NATIVE_NEWTAB.test(u)) return;
-  await ready;
-  if (!S.modules.startpage) return;
-  let checkUrl = u;
-  if (!checkUrl) {
-    const fresh = await browser.tabs.get(tab.id).catch(() => null);
-    checkUrl = (fresh && (fresh.pendingUrl || fresh.url)) || "";
-  }
-  if (NATIVE_NEWTAB.test(checkUrl)) {
-    browser.tabs.update(tab.id, { url: browser.runtime.getURL("newtab.html") }).catch(() => {});
-  }
-});
 
 /* =====================================================================
    Browser restart & hibernated-tab recovery
@@ -1081,12 +1141,38 @@ browser.tabs.onCreated.addListener(async (tab) => {
    (never wakes up hibernated/discarded tabs!).
    ===================================================================== */
 const YT_URL_RE = /^https?:\/\/([^/]+\.)?youtube\.com\//i;
+const YTM_URL_RE = /^https?:\/\/music\.youtube\.com\//i;
 const REELS_URL_RE = /^https?:\/\/([^/]+\.)?(instagram\.com|facebook\.com|fb\.watch)\//i;
+const FB_THEME_URL_RE = /^https?:\/\/([^/]+\.)?(facebook\.com|messenger\.com)\//i;
+const IG_THEME_URL_RE = /^https?:\/\/([^/]+\.)?instagram\.com\//i;
+const GG_THEME_URL_RE = /^https?:\/\/(www\.)?google\.(com|de|at|ch|co\.uk|fr|es|it|nl|pl|ca|com\.au|co\.jp|com\.br|se|no|dk|fi|be|pt|cz|ie)\//i;
+const WEB_APP_URL_RE = /^https?:\/\/(([^/]+\.)?(github\.com|gist\.github\.com|reddit\.com|wikipedia\.org|wiktionary\.org|wikimedia\.org)|(gemini|notebooklm|notebook|drive|mail)\.google\.com)\//i;
+
+function siteThemeNeeded(url) {
+  if (FB_THEME_URL_RE.test(url)) return !!S.modules.facebook;
+  if (IG_THEME_URL_RE.test(url)) return !!S.modules.instagram;
+  if (GG_THEME_URL_RE.test(url)) return !!S.modules.google;
+  if (WEB_APP_URL_RE.test(url)) return !!S.modules.webthemes;
+  return false;
+}
+
+function tabNeedsRehydrate(url, pinned = false) {
+  if (!canDrawIn(url)) return false;
+  if (YTM_URL_RE.test(url)) return !!(S.modules.ytmusic || S.modules.boosts);
+  if (YT_URL_RE.test(url)) return !!(S.modules.youtube || S.modules.boosts);
+  if (siteThemeNeeded(url)) return true;
+  if (REELS_URL_RE.test(url)) return !!(S.modules.instagram || S.modules.boosts);
+  return !!(S.modules.boosts || (S.modules.pinned && pinned));
+}
 
 async function ensureTabScriptsActive(tab) {
   if (!tab || !tab.id || tab.discarded || !canDrawIn(tab.url)) return;
+  const isYtm = YTM_URL_RE.test(tab.url);
   const isYt = YT_URL_RE.test(tab.url);
   const isReels = REELS_URL_RE.test(tab.url);
+  const ytActive = isYtm ? !!S.modules.ytmusic : (isYt && !!S.modules.youtube);
+  const reelsActive = isReels && !!S.modules.instagram;
+  const siteActive = siteThemeNeeded(tab.url);
 
   // First try pinging already-injected content scripts to re-read storage & re-mount <style>
   const pong = await browser.tabs.sendMessage(tab.id, { type: "flow-reapply" }, { frameId: 0 }).then((r) => !!r).catch(() => false);
@@ -1095,10 +1181,11 @@ async function ensureTabScriptsActive(tab) {
   // On cold browser startup or extension reload, restored active tabs may have loaded before
   // static content_scripts registered. Every script has an idempotency guard so re-injection is safe.
   const files = ["compat.js", "shared.js", "boosts.js", "content.js", "player.js", "notes.js", "volume.js"];
-  if (isYt) files.push("youtube.js");
-  if (isReels) files.push("reels.js");
+  if (ytActive) files.push("youtube.js");
+  if (siteActive) files.push("sitethemes.js");
+  if (reelsActive) files.push("reels.js");
   await browser.scripting.executeScript({ target: { tabId: tab.id }, files }).catch(() => {});
-  if (isYt) {
+  if (ytActive) {
     await browser.scripting.executeScript({ target: { tabId: tab.id }, files: ["youtube-main.js"], world: "MAIN" }).catch(() => {});
   }
   await browser.tabs.sendMessage(tab.id, { type: "flow-reapply" }, { frameId: 0 }).catch(() => {});
@@ -1113,9 +1200,8 @@ async function rehydrateOpenTabs(force = false) {
   await browser.storage.session.set({ flowBootSynced: Date.now() }).catch(() => {});
   const tabs = await browser.tabs.query({}).catch(() => []);
   for (const tab of tabs) {
-    if (tab.discarded || !canDrawIn(tab.url)) continue;
-    // Always rehydrate YouTube / YouTube Music / IG / FB, and any open tab when Boosts or Pinned is on
-    if (YT_URL_RE.test(tab.url) || REELS_URL_RE.test(tab.url) || S.modules.boosts || (S.modules.pinned && tab.pinned)) {
+    if (tab.discarded) continue;
+    if (tabNeedsRehydrate(tab.url, tab.pinned)) {
       ensureTabScriptsActive(tab).catch(() => {});
     }
   }
@@ -1127,7 +1213,7 @@ browser.tabs.onUpdated.addListener(async (tabId, info, tab) => {
   if (tab.discarded || !canDrawIn(tab.url)) return;
   if (info.discarded === false || (info.status === "complete" && YT_URL_RE.test(tab.url))) {
     await ready;
-    if (YT_URL_RE.test(tab.url) || S.modules.boosts || REELS_URL_RE.test(tab.url)) {
+    if (tabNeedsRehydrate(tab.url, false)) {
       ensureTabScriptsActive(tab).catch(() => {});
     }
   }
@@ -1135,3 +1221,208 @@ browser.tabs.onUpdated.addListener(async (tabId, info, tab) => {
 
 rehydrateOpenTabs(false);
 whenSpacesReady();
+
+/* =====================================================================
+   Module: Tracker Statistics (Brave Shields / Adblocker live counter)
+   Detects BOTH hard blocks (onErrorOccurred: ERR_BLOCKED_BY_CLIENT /
+   ERR_BLOCKED_BY_ADMINISTRATOR) AND synthetic surrogate redirects
+   (onBeforeRedirect: http(s) -> data: or extension surrogate), deduplicated
+   by requestId so nothing is double-counted.
+   ===================================================================== */
+const SHIELD_BYTES_BY_TYPE = {
+  script: 28672,
+  media: 225280,
+  image: 22528,
+  xmlhttprequest: 8192,
+  sub_frame: 35840,
+  stylesheet: 18432,
+  font: 40960,
+  ping: 2048,
+  beacon: 2048,
+  other: 4096,
+};
+const SHIELD_MS_PER_BLOCK = 50;
+const SHIELD_FLUSH_MS = 800;
+const SHIELD_SEEN_MAX = 256;
+
+let shieldState = null;
+let shieldLoadPromise = null;
+let shieldPendingBlocked = 0;
+let shieldPendingBytes = 0;
+let shieldPendingHost = "";
+let shieldPendingAt = 0;
+let shieldFlushTimer = null;
+const shieldSeenReqs = new Set();
+
+function sanitizeShieldNum(v) {
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+}
+
+function shieldHostOf(url) {
+  try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; }
+}
+
+function shieldSnapshot(st) {
+  const totalBlocked = st.blocked + st.offsetBlocked;
+  const totalBytes = st.bytes + st.offsetBytes;
+  return {
+    blocked: st.blocked,
+    bytes: st.bytes,
+    offsetBlocked: st.offsetBlocked,
+    offsetBytes: st.offsetBytes,
+    totalBlocked,
+    totalBytes,
+    savedMs: totalBlocked * SHIELD_MS_PER_BLOCK,
+    since: st.since,
+    lastHost: st.lastHost || "",
+    lastAt: st.lastAt || 0,
+  };
+}
+
+async function ensureShieldState() {
+  if (shieldState) return shieldState;
+  if (!shieldLoadPromise) {
+    shieldLoadPromise = browser.storage.local.get({ shieldStats: null }).then((res) => {
+      const raw = res && res.shieldStats && typeof res.shieldStats === "object" ? res.shieldStats : {};
+      const st = {
+        blocked: sanitizeShieldNum(raw.blocked) + shieldPendingBlocked,
+        bytes: sanitizeShieldNum(raw.bytes) + shieldPendingBytes,
+        offsetBlocked: sanitizeShieldNum(raw.offsetBlocked),
+        offsetBytes: sanitizeShieldNum(raw.offsetBytes),
+        since: sanitizeShieldNum(raw.since) || Date.now(),
+        lastHost: shieldPendingHost || (typeof raw.lastHost === "string" ? raw.lastHost : ""),
+        lastAt: shieldPendingAt || sanitizeShieldNum(raw.lastAt),
+      };
+      const hadPending = shieldPendingBlocked > 0 || shieldPendingBytes > 0;
+      shieldPendingBlocked = 0;
+      shieldPendingBytes = 0;
+      shieldPendingHost = "";
+      shieldPendingAt = 0;
+      shieldState = st;
+      if (hadPending) scheduleShieldFlush();
+      return st;
+    }).catch(() => {
+      const st = {
+        blocked: shieldPendingBlocked,
+        bytes: shieldPendingBytes,
+        offsetBlocked: 0,
+        offsetBytes: 0,
+        since: Date.now(),
+        lastHost: shieldPendingHost,
+        lastAt: shieldPendingAt,
+      };
+      shieldPendingBlocked = 0;
+      shieldPendingBytes = 0;
+      shieldPendingHost = "";
+      shieldPendingAt = 0;
+      shieldState = st;
+      return st;
+    }).finally(() => {
+      shieldLoadPromise = null;
+    });
+  }
+  return shieldLoadPromise;
+}
+
+function flushShieldStats() {
+  if (shieldFlushTimer) {
+    clearTimeout(shieldFlushTimer);
+    shieldFlushTimer = null;
+  }
+  if (!shieldState) return Promise.resolve();
+  return browser.storage.local.set({ shieldStats: { ...shieldState } }).catch(() => {});
+}
+
+function scheduleShieldFlush() {
+  if (shieldFlushTimer) return;
+  shieldFlushTimer = setTimeout(() => {
+    shieldFlushTimer = null;
+    flushShieldStats();
+  }, SHIELD_FLUSH_MS);
+}
+
+function recordShieldBlock(details) {
+  if (!details) return;
+  const reqId = details.requestId;
+  if (reqId) {
+    if (shieldSeenReqs.has(reqId)) return;
+    if (shieldSeenReqs.size >= SHIELD_SEEN_MAX) shieldSeenReqs.delete(shieldSeenReqs.keys().next().value);
+    shieldSeenReqs.add(reqId);
+  }
+  const estBytes = SHIELD_BYTES_BY_TYPE[details.type] || SHIELD_BYTES_BY_TYPE.other;
+  const host = shieldHostOf(details.url);
+  const now = Date.now();
+  if (shieldState) {
+    shieldState.blocked += 1;
+    shieldState.bytes += estBytes;
+    if (host) shieldState.lastHost = host;
+    shieldState.lastAt = now;
+    scheduleShieldFlush();
+  } else {
+    shieldPendingBlocked += 1;
+    shieldPendingBytes += estBytes;
+    if (host) shieldPendingHost = host;
+    shieldPendingAt = now;
+    ensureShieldState();
+  }
+}
+
+if (globalThis.chrome && chrome.webRequest) {
+  if (chrome.webRequest.onErrorOccurred) {
+    chrome.webRequest.onErrorOccurred.addListener(
+      (details) => {
+        if (!details) return;
+        if (details.error === "net::ERR_BLOCKED_BY_CLIENT" || details.error === "net::ERR_BLOCKED_BY_ADMINISTRATOR") {
+          recordShieldBlock(details);
+        }
+      },
+      { urls: ["<all_urls>"] }
+    );
+  }
+  if (chrome.webRequest.onBeforeRedirect) {
+    chrome.webRequest.onBeforeRedirect.addListener(
+      (details) => {
+        if (!details || !details.redirectUrl || !details.url) return;
+        if (!/^https?:\/\//i.test(details.url)) return;
+        // Brave Shields & uBlock/AdGuard neutralize trackers via synthetic data: or extension surrogate redirects
+        if (details.redirectUrl.startsWith("data:") || details.redirectUrl.startsWith("chrome-extension://")) {
+          recordShieldBlock(details);
+        }
+      },
+      { urls: ["<all_urls>"] }
+    );
+  }
+}
+
+const SHIELDS_MSGS = new Set(["flow-shields-get", "flow-shields-set-offset", "flow-shields-reset"]);
+browser.runtime.onMessage.addListener((msg) => {
+  if (!msg || !SHIELDS_MSGS.has(msg.type)) return;
+  return handleShieldsMsg(msg);
+});
+
+async function handleShieldsMsg(msg) {
+  const st = await ensureShieldState();
+  if (msg.type === "flow-shields-get") {
+    if (shieldFlushTimer) await flushShieldStats();
+    return shieldSnapshot(st);
+  }
+  if (msg.type === "flow-shields-set-offset") {
+    st.offsetBlocked = sanitizeShieldNum(msg.offsetBlocked);
+    st.offsetBytes = sanitizeShieldNum(msg.offsetBytes);
+    await flushShieldStats();
+    return shieldSnapshot(st);
+  }
+  if (msg.type === "flow-shields-reset") {
+    st.blocked = 0;
+    st.bytes = 0;
+    st.offsetBlocked = 0;
+    st.offsetBytes = 0;
+    st.since = Date.now();
+    st.lastHost = "";
+    st.lastAt = 0;
+    shieldSeenReqs.clear();
+    await flushShieldStats();
+    return shieldSnapshot(st);
+  }
+}

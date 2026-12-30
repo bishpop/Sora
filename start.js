@@ -16,12 +16,16 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 /* --- Übersetzungen --------------------------------------------------- */
 const I18N = {
   en: {
-    tabTitle: "New tab", search: "Search", searchPlaceholder: "Search with Google or enter address",
+    tabTitle: "New tab", search: "Search", searchPlaceholder: "Search with {engine} or enter address",
+    searchSwitch: "Switch search engine", searchClear: "Clear search",
     quickLinks: "Quick links", newNote: "New note", openSettings: "Open settings", closeSettings: "Close settings",
     settings: "Settings", general: "General", language: "Language", yourName: "Your name", showSeconds: "Show seconds",
     widgets: "Widgets", resetPositions: "Reset widget positions",
     w_clock: "Clock", w_greeting: "Greeting and date", w_search: "Search bar", w_links: "Quick links",
-    w_notes: "Notes", w_todo: "To-do list",
+    w_notes: "Notes", w_todo: "To-do list", w_shields: "Tracker statistics",
+    shieldsTitle: "Tracker statistics", shieldsBlocked: "Trackers blocked", shieldsSaved: "Data saved", shieldsTime: "Time saved",
+    shieldsSettings: "Configure tracker statistics", shieldsShowTitle: "Show title",
+    tabFavicon: "Tab icon", tabFaviconUpload: "Upload icon", tabFaviconEmoji: "Emoji icon",
     tileSize: "Tile size", showNames: "Show names", category: "Category", categoryName: "Category name",
     addCategory: "Add category", deleteCategory: "Delete category", newCategory: "New category",
     confirmDeleteCat: "Delete the category “{name}” and its {n} quick links?",
@@ -35,10 +39,11 @@ const I18N = {
     today: ". Today is {date}.",
     gearHover: "Show settings button only on hover", favorites: "Favorites",
     tileDesign: "Tile design", shape: "Shape", style: "Style",
-    st_glass: "Glass", st_solid: "Solid", st_outline: "Outline", st_minimal: "Minimal",
+    st_glass: "Glass", st_dock: "Dock", st_pill: "Pill", st_bento: "Bento",
+    st_elevated: "Elevated", st_solid: "Solid", st_outline: "Outline", st_minimal: "Minimal",
     sh_card: "Card", sh_circle: "Circle", sh_squircle: "Squircle", sh_cloud: "Cloud",
     sh_clover: "Clover", sh_flower: "Flower", sh_burst: "Burst", sh_hexagon: "Hexagon",
-    glassStrength: "Glass strength", glassBlur: "Glass blur", glassBorder: "Border",
+    glassStrength: "Glass strength", glassBlur: "Glass blur", tileBgAlpha: "Background opacity", tileBgBlur: "Background blur", glassBorder: "Border",
     showAddTile: "Show “+” tile", addTile: "Add", toggleLink: "Show {name}",
     listEmpty: "No quick links yet. Add your first one below.",
     backup: "Backup", backupHint: "Saves all settings, quick links, notes and to-dos to a file.",
@@ -62,12 +67,16 @@ const I18N = {
     export: "Export", import: "Import", imported: "Backup imported.", importFailed: "This file is not a valid backup.",
   },
   de: {
-    tabTitle: "Neuer Tab", search: "Suchen", searchPlaceholder: "Mit Google suchen oder Adresse eingeben",
+    tabTitle: "Neuer Tab", search: "Suchen", searchPlaceholder: "Mit {engine} suchen oder Adresse eingeben",
+    searchSwitch: "Suchmaschine wechseln", searchClear: "Suche leeren",
     quickLinks: "Schnellzugriff", newNote: "Neue Notiz", openSettings: "Einstellungen öffnen", closeSettings: "Einstellungen schließen",
     settings: "Einstellungen", general: "Allgemein", language: "Sprache", yourName: "Dein Name", showSeconds: "Sekunden anzeigen",
     widgets: "Widgets", resetPositions: "Widget-Positionen zurücksetzen",
     w_clock: "Uhr", w_greeting: "Begrüßung und Datum", w_search: "Suchleiste", w_links: "Schnellzugriff",
-    w_notes: "Notizen", w_todo: "To-do-Liste",
+    w_notes: "Notizen", w_todo: "To-do-Liste", w_shields: "Tracker-Statistik",
+    shieldsTitle: "Tracker-Statistik", shieldsBlocked: "Tracker blockiert", shieldsSaved: "Daten gespart", shieldsTime: "Zeit gespart",
+    shieldsSettings: "Tracker-Statistik konfigurieren", shieldsShowTitle: "Titel anzeigen",
+    tabFavicon: "Tab-Icon", tabFaviconUpload: "Icon hochladen", tabFaviconEmoji: "Emoji-Icon",
     tileSize: "Kachelgröße", showNames: "Namen anzeigen", category: "Kategorie", categoryName: "Name der Kategorie",
     addCategory: "Kategorie hinzufügen", deleteCategory: "Kategorie löschen", newCategory: "Neue Kategorie",
     confirmDeleteCat: "Kategorie „{name}“ mit {n} Schnellzugriffen löschen?",
@@ -81,10 +90,11 @@ const I18N = {
     today: ". Heute ist {date}.",
     gearHover: "Einstellungs-Knopf nur beim Drüberfahren zeigen", favorites: "Favoriten",
     tileDesign: "Kachel-Design", shape: "Form", style: "Stil",
-    st_glass: "Glas", st_solid: "Deckend", st_outline: "Umriss", st_minimal: "Minimal",
+    st_glass: "Glas", st_dock: "Dock", st_pill: "Pille", st_bento: "Bento",
+    st_elevated: "Erhaben", st_solid: "Deckend", st_outline: "Umriss", st_minimal: "Minimal",
     sh_card: "Karte", sh_circle: "Kreis", sh_squircle: "Squircle", sh_cloud: "Wolke",
     sh_clover: "Kleeblatt", sh_flower: "Blume", sh_burst: "Stern", sh_hexagon: "Sechseck",
-    glassStrength: "Glas-Stärke", glassBlur: "Glas-Unschärfe", glassBorder: "Rahmen",
+    glassStrength: "Glas-Stärke", glassBlur: "Glas-Unschärfe", tileBgAlpha: "Hintergrund-Deckkraft", tileBgBlur: "Hintergrund-Unschärfe", glassBorder: "Rahmen",
     showAddTile: "„+“-Kachel anzeigen", addTile: "Hinzufügen", toggleLink: "{name} anzeigen",
     listEmpty: "Noch keine Schnellzugriffe. Füge unten den ersten hinzu.",
     backup: "Sicherung", backupHint: "Speichert alle Einstellungen, Schnellzugriffe, Notizen und To-dos in eine Datei.",
@@ -119,6 +129,7 @@ function applyI18n() {
   document.querySelectorAll("[data-i18n-placeholder]").forEach((e) => { e.placeholder = t(e.dataset.i18nPlaceholder); });
   document.querySelectorAll("[data-i18n-aria]").forEach((e) => { e.setAttribute("aria-label", t(e.dataset.i18nAria)); });
   document.querySelectorAll("[data-i18n-title]").forEach((e) => { e.title = t(e.dataset.i18nTitle); });
+  if (typeof syncSearchUi === "function") syncSearchUi();
 }
 
 /* --- Speicher -------------------------------------------------------- */
@@ -146,17 +157,35 @@ const store = {
   },
 };
 // Werte, die sofort beim Öffnen gebraucht werden, zusätzlich im schnellen
-// localStorage zwischenspeichern -> Uhr & Begrüßung ohne Wartezeit
-const QUICK_KEYS = ["lang", "name", "seconds", "widgets", "dim", "blur", "clockSize", "clockLock", "positions", "linksPos"];
+// localStorage zwischenspeichern -> Uhr, Begrüßung, Suche & Schnellzugriffe ohne Wartezeit
+const QUICK_KEYS = [
+  "lang", "name", "seconds", "widgets", "dim", "blur", "clockSize", "clockLock",
+  "positions", "linksPos", "searchEngine",
+  "shieldsStyle", "shieldsSize", "shieldsAlpha", "shieldsBlur", "shieldsBorder", "shieldsShowTitle",
+  "tileSize", "tileShape", "tileStyle", "glass", "tileBgAlpha", "tileBlur", "tileBorder", "showNames", "addTile", "activeCat",
+];
+function compactQuickCategories(cats) {
+  if (!Array.isArray(cats)) return undefined;
+  return cats.map((c) => ({
+    id: c.id, name: c.name, perRow: c.perRow, max: c.max,
+    links: Array.isArray(c.links) ? c.links.map((l) => {
+      const out = { name: l.name, url: l.url };
+      if (l.off) out.off = true;
+      if (l.icon && l.icon.length <= 24000) out.icon = l.icon;
+      return out;
+    }) : [],
+  }));
+}
 function saveQuick() {
   try {
     const q = {};
     for (const k of QUICK_KEYS) q[k] = S[k];
+    q.categories = compactQuickCategories(S.categories);
     localStorage.setItem("windrad-quick", JSON.stringify(q));
   } catch {}
 }
 const save = (key) => {
-  if (QUICK_KEYS.includes(key)) saveQuick();
+  if (QUICK_KEYS.includes(key) || key === "categories") saveQuick();
   return store.set(key, S[key]);
 };
 
@@ -165,7 +194,7 @@ const DEFAULTS = {
   lang: "en",
   name: "",
   seconds: false,
-  widgets: { clock: true, greeting: true, search: true, links: true, notes: true, todo: false },
+  widgets: { clock: true, greeting: true, search: true, links: true, notes: true, todo: false, shields: true },
   color1: "#ff7a95",   // Pink
   color2: "#4fe3e0",   // Teal
   dim: 35,
@@ -174,12 +203,14 @@ const DEFAULTS = {
   tileShape: "card",
   tileStyle: "glass",
   glass: 6,
+  tileBgAlpha: 72,
   tileBlur: 18,
   tileBorder: true,
   showNames: true,
   addTile: true,
   gearHover: false,
   linksPos: "below",        // below | above | free
+  searchEngine: "google",
   copyToast: true,
   toastPos: "top-right",
   copyClean: true,
@@ -187,6 +218,13 @@ const DEFAULTS = {
   copyShortcut: "",          // gemerkt, solange "Link kopieren" aus ist
   clockSize: 160,
   clockLock: false,
+  shieldsStyle: "glass",
+  shieldsSize: "m",
+  shieldsAlpha: 52,
+  shieldsBlur: 18,
+  shieldsBorder: true,
+  shieldsShowTitle: true,
+  tabFavicon: "",
   // Standard: keine Schnellzugriffe, der Nutzer legt sie selbst an
   categories: [{ id: "main", name: "", perRow: 6, max: 12, links: [] }],
   activeCat: "main",
@@ -197,25 +235,39 @@ const DEFAULTS = {
 const S = {};
 
 async function loadSettings() {
-  // alle Einstellungen mit EINEM Zugriff lesen statt einzeln nacheinander
+  // Alle Einstellungen, Theme, Favicon-Cache und Legacy-Tiles mit EINEM einzigen
+  // storage.local.get-Aufruf lesen (statt 4 seriellen Round-Trips beim Tab-Start)
   const keys = [...Object.keys(DEFAULTS), "city", "weatherCache"];
+  const extraKeys = ["tiles", "startFavCache", "theme", "customThemes", "shieldStats"];
   let all = {};
+  let rawExt = {};
   try {
     if (hasExt) {
-      const raw = await browser.storage.local.get(keys.map(SKEY));
-      for (const k of keys) if (raw[SKEY(k)] !== undefined) all[k] = raw[SKEY(k)];
+      rawExt = await browser.storage.local.get([...keys.map(SKEY), ...extraKeys]);
+      for (const k of keys) if (rawExt[SKEY(k)] !== undefined) all[k] = rawExt[SKEY(k)];
+    } else {
+      for (const k of keys) { const v = localStorage.getItem(k); if (v !== null) all[k] = JSON.parse(v); }
+      const legacyTiles = localStorage.getItem("tiles");
+      if (legacyTiles !== null) rawExt.tiles = JSON.parse(legacyTiles);
     }
-    else for (const k of keys) { const v = localStorage.getItem(k); if (v !== null) all[k] = JSON.parse(v); }
   } catch {}
   for (const k of Object.keys(DEFAULTS)) S[k] = all[k] !== undefined ? all[k] : structuredClone(DEFAULTS[k]);
   S.widgets = { ...DEFAULTS.widgets, ...S.widgets };
   delete S.widgets.weather;
+  if (hasExt) {
+    S.theme = rawExt.theme || "windrad";
+    S.customThemes = Array.isArray(rawExt.customThemes) ? rawExt.customThemes : [];
+    S.shieldStats = rawExt.shieldStats && typeof rawExt.shieldStats === "object" ? rawExt.shieldStats : null;
+    if (rawExt.startFavCache && typeof rawExt.startFavCache === "object") {
+      favCache = { ...rawExt.startFavCache, ...favCache };
+      try { localStorage.setItem(FAV_CACHE_LS, JSON.stringify(favCache)); } catch {}
+    }
+  }
   // Reste aus alten Versionen nur einmal wegräumen
   if (hasExt && ("city" in all || "weatherCache" in all)) browser.storage.local.remove(["city", "weatherCache"]);
-  saveQuick();
 
   // Übernahme aus v1.0 (eine einzige Kachel-Liste)
-  const old = await store.get("tiles", null);
+  const old = rawExt.tiles;
   if (old && Array.isArray(old)) {
     S.categories = [{ id: uid(), name: "", perRow: 6, max: 24, links: old }];
     S.activeCat = S.categories[0].id;
@@ -224,6 +276,7 @@ async function loadSettings() {
   }
   if (!S.categories.length) S.categories = structuredClone(DEFAULTS.categories);
   if (!S.categories.some((c) => c.id === S.activeCat)) S.activeCat = S.categories[0].id;
+  saveQuick();
 }
 
 /* --- Sichtbarkeit der Widgets ---------------------------------------- */
@@ -258,23 +311,93 @@ function tick() {
   const hello = el("strong", "", S.name ? `${greetingFor(now.getHours())}, ${S.name}` : greetingFor(now.getHours()));
   g.append(hello, document.createTextNode(t("today", { date })));
 }
+let clockTimer = null;
+function scheduleClock() {
+  if (clockTimer) { clearTimeout(clockTimer); clockTimer = null; }
+  if (document.hidden) return;
+  const now = Date.now();
+  const delay = S.seconds ? (1000 - (now % 1000)) : (60000 - (now % 60000));
+  clockTimer = setTimeout(() => {
+    clockTimer = null;
+    if (!document.hidden) { tick(); scheduleClock(); }
+  }, Math.max(50, delay));
+}
 function startClock() {
   tick();
-  setTimeout(() => { tick(); setInterval(tick, 1000); }, 1000 - (Date.now() % 1000));
+  scheduleClock();
 }
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    if (clockTimer) { clearTimeout(clockTimer); clockTimer = null; }
+  } else {
+    tick();
+    scheduleClock();
+  }
+});
 
 /* --- Suche ------------------------------------------------------------ */
+const SEARCH_ENGINES = [
+  { id: "google",    name: "Google",     url: "https://www.google.com/search?q=%s" },
+  { id: "ddg",       name: "DuckDuckGo", url: "https://duckduckgo.com/?q=%s" },
+  { id: "brave",     name: "Brave",      url: "https://search.brave.com/search?q=%s" },
+  { id: "youtube",   name: "YouTube",    url: "https://www.youtube.com/results?search_query=%s" },
+  { id: "startpage", name: "Startpage",  url: "https://www.startpage.com/do/search?q=%s" },
+  { id: "bing",      name: "Bing",       url: "https://www.bing.com/search?q=%s" },
+  { id: "ecosia",    name: "Ecosia",     url: "https://www.ecosia.org/search?q=%s" },
+];
+const activeEngine = () => SEARCH_ENGINES.find((e) => e.id === S.searchEngine) || SEARCH_ENGINES[0];
+
+function syncSearchUi() {
+  const eng = activeEngine();
+  const qEl = $("q");
+  const form = $("search");
+  const lbl = $("search-engine-label");
+  const engBtn = $("search-engine");
+  const clearBtn = $("search-clear");
+  if (lbl) lbl.textContent = eng.name;
+  if (engBtn) {
+    engBtn.title = `${eng.name} · ${t("searchSwitch")}`;
+    engBtn.setAttribute("aria-label", `${eng.name} – ${t("searchSwitch")}`);
+  }
+  if (qEl) qEl.placeholder = t("searchPlaceholder", { engine: eng.name });
+  const hasVal = !!(qEl && qEl.value.trim().length);
+  if (form) form.classList.toggle("has-value", hasVal);
+  if (clearBtn) {
+    clearBtn.classList.toggle("hidden", !hasVal);
+    clearBtn.setAttribute("aria-label", t("searchClear"));
+  }
+}
+
 function looksLikeUrl(text) {
   return /^(https?:\/\/)?[\w-]+(\.[\w-]+)+(:\d+)?(\/\S*)?$/i.test(text) && !/\s/.test(text);
 }
 $("search").addEventListener("submit", (e) => {
+  e.preventDefault();
   const q = $("q").value.trim();
-  if (!q) { e.preventDefault(); return; }
+  if (!q) return;
   if (looksLikeUrl(q)) {
-    e.preventDefault();
     location.href = /^https?:\/\//i.test(q) ? q : `https://${q}`;
+    return;
   }
+  location.href = activeEngine().url.replace("%s", encodeURIComponent(q));
 });
+$("q").addEventListener("input", syncSearchUi);
+if ($("search-clear")) {
+  $("search-clear").addEventListener("click", () => {
+    $("q").value = "";
+    syncSearchUi();
+    $("q").focus();
+  });
+}
+if ($("search-engine")) {
+  $("search-engine").addEventListener("click", () => {
+    const idx = SEARCH_ENGINES.findIndex((e) => e.id === activeEngine().id);
+    S.searchEngine = SEARCH_ENGINES[(idx + 1) % SEARCH_ENGINES.length].id;
+    save("searchEngine");
+    syncSearchUi();
+    $("q").focus();
+  });
+}
 document.addEventListener("keydown", (e) => {
   const typing = e.target.closest("input, textarea, select");
   if (e.key === "/" && !typing && S.widgets.search) { e.preventDefault(); $("q").focus(); }
@@ -351,32 +474,357 @@ function renderLinksInner() {
   }
 }
 
-/* Icon einer Kachel: eigenes Bild -> favicon.ico -> favicon.png ->
-   apple-touch-icon.png -> Anfangsbuchstabe */
-function iconCandidates(l) {
-  const h = hostOf(l.url);
-  return [`https://${h}/favicon.ico`, `https://${h}/favicon.png`, `https://${h}/apple-touch-icon.png`];
+/* ======================================================================
+   Zuverlässiger Favicon-Resolver mit lokalem Data-URL-Cache
+   1. Eigenes Icon -> 2. Lokaler Cache (0 ms, offlinefähig) ->
+   3. Direkte <link rel="...icon...">-Analyse der Zielseite (inkl. Redirects) ->
+   4. Direkte Origin-Pfade (/apple-touch-icon.png, /favicon.svg/.png/.ico) ->
+   5. Fallback-Icon-Dienste (Google high-res / DuckDuckGo) -> 6. Initiale
+   ====================================================================== */
+const FAV_CACHE_LS = "windrad-fav-cache-v1";
+const FAV_CACHE_MAX = 100;
+let favCache = {};
+try { favCache = JSON.parse(localStorage.getItem(FAV_CACHE_LS) || "{}") || {}; } catch { favCache = {}; }
+const favInflight = new Map();
+let favPersistTimer = null;
+
+function favCacheKey(rawUrl) {
+  try {
+    const u = new URL(normalizeUrl(rawUrl));
+    const host = u.hostname.toLowerCase().replace(/^www\./, "");
+    return `${u.protocol}//${host}${u.port ? `:${u.port}` : ""}`;
+  } catch {
+    return hostOf(rawUrl).toLowerCase();
+  }
 }
+
+function persistFavCache() {
+  const keys = Object.keys(favCache);
+  while (keys.length > FAV_CACHE_MAX) {
+    delete favCache[keys.shift()];
+  }
+  try {
+    localStorage.setItem(FAV_CACHE_LS, JSON.stringify(favCache));
+  } catch {
+    // Bei engem localStorage-Kontingent älteste Einträge abwerfen und einmal neu versuchen
+    const trimKeys = Object.keys(favCache);
+    for (let i = 0; i < 20 && trimKeys.length > 10; i++) delete favCache[trimKeys.shift()];
+    try { localStorage.setItem(FAV_CACHE_LS, JSON.stringify(favCache)); } catch {}
+  }
+  clearTimeout(favPersistTimer);
+  favPersistTimer = setTimeout(() => {
+    if (hasExt) browser.storage.local.set({ startFavCache: favCache }).catch(() => {});
+  }, 400);
+}
+
+async function hydrateFavCache() {
+  if (!hasExt) return;
+  try {
+    const { startFavCache } = await browser.storage.local.get("startFavCache");
+    if (startFavCache && typeof startFavCache === "object") {
+      favCache = { ...startFavCache, ...favCache };
+      try { localStorage.setItem(FAV_CACHE_LS, JSON.stringify(favCache)); } catch {}
+    }
+  } catch {}
+}
+
+function parseHtmlIcons(html, baseUrl) {
+  const out = [];
+  const seen = new Set();
+  const linkRe = /<link\b[^>]*>/gi;
+  let m;
+  while ((m = linkRe.exec(html)) !== null) {
+    const tag = m[0];
+    const relM = tag.match(/\brel\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+    if (!relM) continue;
+    const rel = (relM[1] || relM[2] || relM[3] || "").toLowerCase();
+    if (!/\b(icon|apple-touch-icon|apple-touch-icon-precomposed|fluid-icon|mask-icon)\b/.test(rel)) continue;
+    const hrefM = tag.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+    if (!hrefM) continue;
+    const rawHref = (hrefM[1] || hrefM[2] || hrefM[3] || "").trim();
+    if (!rawHref || rawHref.startsWith("#")) continue;
+    let abs = "";
+    try { abs = new URL(rawHref, baseUrl).href; } catch { continue; }
+    if (!/^(https?:|data:image\/)/i.test(abs) || seen.has(abs)) continue;
+    seen.add(abs);
+
+    const typeM = tag.match(/\btype\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+    const type = (typeM ? (typeM[1] || typeM[2] || typeM[3] || "") : "").toLowerCase();
+    const sizesM = tag.match(/\bsizes\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+    const sizesStr = sizesM ? (sizesM[1] || sizesM[2] || sizesM[3] || "") : "";
+    let maxDim = 0;
+    for (const sm of sizesStr.matchAll(/(\d+)\s*x\s*(\d+)/gi)) {
+      maxDim = Math.max(maxDim, parseInt(sm[1], 10) || 0, parseInt(sm[2], 10) || 0);
+    }
+
+    let score = 20;
+    if (rel.includes("mask-icon")) {
+      score = -100;
+    } else {
+      if (type.includes("svg") || /\.svg(\?|#|$)/i.test(abs)) score += 95;
+      if (rel.includes("apple-touch-icon")) score += 40;
+      if (/\.png(\?|#|$)|\.webp(\?|#|$)/i.test(abs)) score += 22;
+      if (maxDim >= 128) score += 85;
+      else if (maxDim >= 64) score += 70;
+      else if (maxDim >= 32) score += 45;
+      else if (maxDim >= 16) score += 15;
+    }
+    out.push({ url: abs, score });
+  }
+  out.sort((a, b) => b.score - a.score);
+  return out.map((x) => x.url);
+}
+
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onerror = reject;
+    r.onload = () => resolve(r.result);
+    r.readAsDataURL(blob);
+  });
+}
+
+async function fetchIconDataUrl(url, { minSize = 16, timeoutMs = 2600 } = {}) {
+  if (!url) return null;
+  if (/^data:image\//i.test(url)) return url.length <= 65000 ? url : null;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal, credentials: "omit", redirect: "follow" });
+    if (!res.ok) return null;
+    const ct = (res.headers.get("content-type") || "").toLowerCase();
+    if (ct.includes("text/html") || ct.includes("application/json") || ct.includes("text/plain")) return null;
+    const blob = await res.blob();
+    if (!blob || blob.size < 32 || blob.size > 380000) return null;
+
+    const isSvg = ct.includes("image/svg") || /\.svg(\?|#|$)/i.test(url);
+    if (isSvg && blob.size <= 45000) {
+      const txt = await blob.text();
+      if (/<svg[\s>]/i.test(txt)) {
+        return await blobToDataUrl(new Blob([txt], { type: "image/svg+xml" }));
+      }
+      return null;
+    }
+
+    const objUrl = URL.createObjectURL(blob);
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const im = new Image();
+        im.onload = () => resolve(im);
+        im.onerror = reject;
+        im.src = objUrl;
+      });
+      const w = img.naturalWidth || 0, h = img.naturalHeight || 0;
+      if (w < minSize || h < minSize) return null;
+      const side = Math.min(96, Math.max(w, h));
+      const scale = Math.min(1, side / Math.max(w, h));
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(w * scale));
+      c.height = Math.max(1, Math.round(h * scale));
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      const data = c.toDataURL("image/png");
+      return data.length <= 65000 ? data : null;
+    } finally {
+      URL.revokeObjectURL(objUrl);
+    }
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function discoverHtmlIcons(pageUrl) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 1800);
+  try {
+    const res = await fetch(pageUrl, { signal: ctrl.signal, credentials: "omit", redirect: "follow" });
+    if (!res.ok) return { finalOrigin: "", icons: [], blocked: false };
+    const ct = (res.headers.get("content-type") || "").toLowerCase();
+    const finalOrigin = (() => { try { return new URL(res.url).origin; } catch { return ""; } })();
+    if (!ct.includes("text/html")) return { finalOrigin, icons: [], blocked: false };
+    let html = "";
+    if (res.body && res.body.getReader) {
+      const reader = res.body.getReader();
+      const dec = new TextDecoder("utf-8", { fatal: false });
+      while (html.length < 96000) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        html += dec.decode(value, { stream: true });
+        if (/<\/head>/i.test(html)) break;
+      }
+      try { reader.cancel(); } catch {}
+    } else {
+      html = (await res.text()).slice(0, 96000);
+    }
+    return { finalOrigin, icons: parseHtmlIcons(html, res.url || pageUrl), blocked: false };
+  } catch (e) {
+    return { finalOrigin: "", icons: [], blocked: e?.name === "TypeError" };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+
+/* CORS-freier Fallback: <img> darf fremde Icons laden, auch wenn fetch() blockiert ist
+   (z. B. fehlende Host-Berechtigung bei temporär geladenem Add-on). Liefert Data-URL,
+   falls das Canvas nicht "tainted" ist, sonst die Remote-URL selbst. */
+function probeImage(url, { minSize = 16, timeoutMs = 2200 } = {}) {
+  return new Promise((resolve) => {
+    const im = new Image();
+    let done = false;
+    const finish = (v) => { if (done) return; done = true; clearTimeout(timer); im.onload = im.onerror = null; resolve(v); };
+    const timer = setTimeout(() => finish(null), timeoutMs);
+    im.referrerPolicy = "no-referrer";
+    im.decoding = "async";
+    im.onerror = () => finish(null);
+    im.onload = () => {
+      const w = im.naturalWidth || 0, h = im.naturalHeight || 0;
+      const isSvg = /\.svg(\?|#|$)/i.test(url);
+      if (!isSvg && (w < minSize || h < minSize)) return finish(null);
+      if (isSvg && w === 0) return finish(url);
+      try {
+        const side = Math.min(96, Math.max(w, h));
+        const scale = Math.min(1, side / Math.max(w, h));
+        const c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(w * scale));
+        c.height = Math.max(1, Math.round(h * scale));
+        c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+        const data = c.toDataURL("image/png");
+        finish(data.length <= 65000 ? data : url);
+      } catch {
+        finish(url);   // tainted canvas -> Remote-URL direkt verwenden
+      }
+    };
+    im.src = url;
+  });
+}
+
+async function probeFallbackIcons(origins, exactHost, bareHost, finalOrigin, origin) {
+  const cands = [];
+  for (const org of origins.slice(0, 2)) {
+    cands.push(
+      [`${org}/apple-touch-icon.png`, 16],
+      [`${org}/favicon.svg`, 16],
+      [`${org}/favicon.png`, 16],
+      [`${org}/favicon.ico`, 16],
+    );
+  }
+  cands.push(
+    [`https://www.google.com/s2/favicons?sz=128&domain_url=${encodeURIComponent(finalOrigin || origin)}`, 24],
+    [`https://icons.duckduckgo.com/ip3/${encodeURIComponent(exactHost)}.ico`, 16],
+    [`https://www.google.com/s2/favicons?sz=64&domain=${encodeURIComponent(bareHost)}`, 17],
+  );
+  const results = await Promise.all(cands.map(([u, m]) => probeImage(u, { minSize: m })));
+  return results.find(Boolean) || null;
+}
+
+function resolveSiteFavicon(rawUrl) {
+  const key = favCacheKey(rawUrl);
+  if (favInflight.has(key)) return favInflight.get(key);
+
+  const task = (async () => {
+    const norm = normalizeUrl(rawUrl);
+    let u;
+    try { u = new URL(norm); } catch { return null; }
+    const origin = u.origin;
+    const exactHost = u.hostname.toLowerCase();
+    const bareHost = exactHost.replace(/^www\./, "");
+
+    // 1. Direct HTML <link rel="...icon..."> discovery (parallel fetch of top 3 ranked hits)
+    const { finalOrigin, icons, blocked } = await discoverHtmlIcons(norm);
+    if (icons.length) {
+      const topHits = await Promise.all(icons.slice(0, 3).map((ic) => fetchIconDataUrl(ic, { minSize: 16, timeoutMs: 1800 })));
+      const best = topHits.find(Boolean);
+      if (best) return best;
+    }
+
+    const origins = [...new Set([
+      finalOrigin,
+      origin,
+      exactHost.startsWith("www.") ? `${u.protocol}//${bareHost}` : `${u.protocol}//www.${bareHost}`,
+    ].filter(Boolean))];
+
+    // 2. Direct origin icon paths in parallel (skipped immediately if fetch() hit a CORS/network TypeError)
+    if (!blocked) {
+      const rootUrls = [];
+      for (const org of origins.slice(0, 2)) {
+        for (const p of ["/apple-touch-icon.png", "/favicon.svg", "/favicon.png", "/favicon.ico"]) {
+          rootUrls.push(`${org}${p}`);
+        }
+      }
+      const rootHits = await Promise.all(rootUrls.map((url) => fetchIconDataUrl(url, { minSize: 16, timeoutMs: 1500 })));
+      const bestRoot = rootHits.find(Boolean);
+      if (bestRoot) return bestRoot;
+
+      // 3. Fallback icon providers in parallel (preserves priority: Google high-res > DDG > Google 64)
+      const fbHits = await Promise.all([
+        fetchIconDataUrl(`https://www.google.com/s2/favicons?sz=128&domain_url=${encodeURIComponent(finalOrigin || origin)}`, { minSize: 24, timeoutMs: 1800 }),
+        fetchIconDataUrl(`https://icons.duckduckgo.com/ip3/${encodeURIComponent(exactHost)}.ico`, { minSize: 16, timeoutMs: 1800 }),
+        fetchIconDataUrl(`https://www.google.com/s2/favicons?sz=64&domain=${encodeURIComponent(bareHost)}`, { minSize: 16, timeoutMs: 1800 }),
+      ]);
+      const bestFb = fbHits.find(Boolean);
+      if (bestFb) return bestFb;
+    }
+
+    // 4. CORS-free last resort: load icons directly via <img> (instant when host permission isn't granted)
+    return await probeFallbackIcons(origins, exactHost, bareHost, finalOrigin, origin);
+  })().then((data) => {
+    if (data) {
+      favCache[key] = data;
+      persistFavCache();
+    }
+    return data;
+  }).finally(() => {
+    favInflight.delete(key);
+  });
+
+  favInflight.set(key, task);
+  return task;
+}
+
 function iconFor(l) {
   if (l.icon) {
     const img = el("img");
     img.alt = "";
+    img.decoding = "async";
     img.src = l.icon;
     return img;
   }
-  const list = iconCandidates(l);
-  const img = el("img");
-  img.alt = "";
-  let i = 0;
-  const next = () => {
-    if (i < list.length) { img.src = list[i++]; return; }
-    img.replaceWith(el("span", "letter", (l.name || "?").charAt(0).toUpperCase()));
-  };
-  img.onerror = next;
-  // manche Seiten liefern ein 1x1-Pixel statt eines Fehlers
-  img.onload = () => { if (img.naturalWidth < 8) next(); };
-  next();
-  return img;
+  const key = favCacheKey(l.url);
+  const cached = favCache[key];
+  if (cached) {
+    const img = el("img");
+    img.alt = "";
+    img.decoding = "async";
+    img.referrerPolicy = "no-referrer";
+    img.src = cached;
+    img.onerror = () => {
+      delete favCache[key];
+      persistFavCache();
+      img.replaceWith(iconFor(l));
+    };
+    return img;
+  }
+
+  // Clean monogram placeholder while resolving asynchronously (never shows broken image)
+  const ph = el("span", "letter", (l.name || hostOf(l.url) || "?").charAt(0).toUpperCase());
+  resolveSiteFavicon(l.url).then((data) => {
+    if (!data || !ph.isConnected) return;
+    const img = el("img", "fav-fade");
+    img.alt = "";
+    img.decoding = "async";
+    img.referrerPolicy = "no-referrer";
+    img.onload = () => requestAnimationFrame(() => img.classList.add("fav-ready"));
+    img.onerror = () => {
+      const k = favCacheKey(l.url);
+      if (favCache[k] === data) { delete favCache[k]; persistFavCache(); }
+      if (img.isConnected) img.replaceWith(ph);
+    };
+    img.src = data;
+    ph.replaceWith(img);
+  });
+  return ph;
 }
 
 /* Bild verkleinern (max. 128 px) und als PNG speichern */
@@ -449,22 +897,46 @@ function makeSortable(node, link, cat, horizontal) {
   });
 }
 
-/* Stil der Kacheln (Glas / Deckend / Umriss / Minimal) */
+/* Stil der Kacheln (Glas / Dock / Pille / Bento / Erhaben / Deckend / Umriss / Minimal) */
 function applyTileStyle(nav) {
   const g = S.glass / 100;
+  const st = S.tileStyle || "glass";
+  const a = Math.max(0, Math.min(100, Number.isFinite(+S.tileBgAlpha) ? +S.tileBgAlpha : 72));
+  const ah = Math.min(100, a + 10);
+  const blurPx = `${S.tileBlur || 0}px`;
+  nav.dataset.style = st;
+  nav.classList.toggle("has-blur", (S.tileBlur || 0) > 0 && st !== "outline" && st !== "minimal");
   const styles = {
-    glass:   { bg: `rgba(255,255,255,${g})`, hover: `rgba(255,255,255,${g + 0.05})`,
-               border: S.tileBorder ? "rgba(255,255,255,0.12)" : "transparent", blur: `${S.tileBlur}px` },
-    solid:   { bg: "color-mix(in srgb, var(--panel) 92%, transparent)", hover: "color-mix(in srgb, var(--panel) 80%, white 6%)",
-               border: S.tileBorder ? "rgba(255,255,255,0.12)" : "transparent", blur: "0px" },
-    outline: { bg: "transparent", hover: "rgba(255,255,255,0.05)", border: "rgba(255,255,255,0.28)", blur: "0px" },
-    minimal: { bg: "transparent", hover: "rgba(255,255,255,0.08)", border: "transparent", blur: "0px" },
-  }[S.tileStyle] || {};
+    glass:    { bg: `rgba(255,255,255,${g})`, hover: `rgba(255,255,255,${g + 0.05})`,
+                border: S.tileBorder ? "rgba(255,255,255,0.12)" : "transparent", blur: blurPx },
+    dock:     { bg: "transparent", hover: "rgba(255,255,255,0.08)",
+                border: S.tileBorder ? "rgba(255,255,255,0.12)" : "transparent", blur: blurPx,
+                dockBg: `color-mix(in oklab, var(--panel) ${a}%, transparent)` },
+    pill:     { bg: `color-mix(in oklab, var(--panel) ${a}%, transparent)`,
+                hover: `color-mix(in oklab, color-mix(in oklab, var(--panel) 92%, var(--text) 8%) ${ah}%, transparent)`,
+                border: S.tileBorder ? "rgba(255,255,255,0.11)" : "transparent", blur: blurPx },
+    bento:    { bg: `color-mix(in oklab, var(--panel) ${a}%, transparent)`,
+                hover: `color-mix(in oklab, color-mix(in oklab, var(--panel) 92%, var(--text) 8%) ${ah}%, transparent)`,
+                border: S.tileBorder ? "rgba(255,255,255,0.10)" : "transparent", blur: blurPx },
+    elevated: { bg: `color-mix(in oklab, color-mix(in oklab, var(--panel) 96%, var(--text) 4%) ${a}%, transparent)`,
+                hover: `color-mix(in oklab, color-mix(in oklab, var(--panel) 90%, var(--text) 10%) ${ah}%, transparent)`,
+                border: S.tileBorder ? "rgba(255,255,255,0.13)" : "transparent", blur: blurPx },
+    solid:    { bg: `color-mix(in oklab, var(--panel) ${a}%, transparent)`,
+                hover: `color-mix(in oklab, color-mix(in oklab, var(--panel) 92%, white 8%) ${ah}%, transparent)`,
+                border: S.tileBorder ? "rgba(255,255,255,0.12)" : "transparent", blur: blurPx },
+    outline:  { bg: "transparent", hover: "rgba(255,255,255,0.05)", border: "rgba(255,255,255,0.28)", blur: "0px" },
+    minimal:  { bg: "transparent", hover: "rgba(255,255,255,0.08)", border: "transparent", blur: "0px" },
+  }[st] || {};
   nav.style.setProperty("--t-bg", styles.bg);
   nav.style.setProperty("--t-bg-hover", styles.hover);
   nav.style.setProperty("--t-border", styles.border);
   nav.style.setProperty("--t-blur", styles.blur);
-  $("s-glass-opts").classList.toggle("hidden", S.tileStyle !== "glass");
+  if (styles.dockBg) nav.style.setProperty("--dock-bg", styles.dockBg);
+  else nav.style.removeProperty("--dock-bg");
+  const hasSurface = st !== "outline" && st !== "minimal";
+  $("s-glass-opts")?.classList.toggle("hidden", !hasSurface);
+  $("s-glass-row")?.classList.toggle("hidden", st !== "glass");
+  $("s-bgalpha-row")?.classList.toggle("hidden", !hasSurface || st === "glass");
 }
 
 /* Editor im Panel */
@@ -692,6 +1164,7 @@ function renderShapePicker() {
   }
 }
 $("s-glass").addEventListener("input", (e) => { S.glass = +e.target.value; $("s-glass-val").textContent = `${S.glass}%`; save("glass"); renderLinks(); });
+$("s-bgalpha")?.addEventListener("input", (e) => { S.tileBgAlpha = +e.target.value; $("s-bgalpha-val").textContent = `${S.tileBgAlpha}%`; save("tileBgAlpha"); renderLinks(); });
 $("s-tblur").addEventListener("input", (e) => { S.tileBlur = +e.target.value; $("s-tblur-val").textContent = `${S.tileBlur}px`; save("tileBlur"); renderLinks(); });
 $("s-border").addEventListener("change", (e) => { S.tileBorder = e.target.checked; save("tileBorder"); renderLinks(); });
 $("s-addtile").addEventListener("change", (e) => { S.addTile = e.target.checked; save("addTile"); renderLinks(); });
@@ -948,8 +1421,10 @@ function applyStartThemeVars(T) {
   root.setProperty("--danger", T.danger);
   root.setProperty("--shadow", T.shadow);
   root.setProperty("--accent", T.accent);
+  root.setProperty("--accent-fg", T.accentFg || "#10141c");
   root.setProperty("--teal", T.second);
   root.colorScheme = T.scheme;
+  if (document.documentElement.dataset) document.documentElement.dataset.flowScheme = T.scheme;
 }
 function applyColors() {
   if (typeof flowThemeTokens === "function") {
@@ -962,7 +1437,7 @@ function applyColors() {
         line: T.line, lineStrong: T.lineStrong, borderAccent: T.borderAccent,
         shine: T.shine, glassSolid: T.glassSolid, glassSurface: T.glassSurface,
         glassRaised: T.glassRaised, hover: T.hover, danger: T.danger, shadow: T.shadow,
-        accent: T.accent, second: T.second, light: T.light, scheme: T.scheme,
+        accent: T.accent, accentFg: T.accentFg, second: T.second, light: T.light, scheme: T.scheme,
       }));
     } catch {}
   } else {
@@ -973,7 +1448,7 @@ function applyColors() {
   try { localStorage.setItem("windrad-colors", JSON.stringify([S.color1, S.color2])); } catch {}
 }
 // sofort beim Laden, noch bevor die Einstellungen gelesen sind (kein Theme-Blitzen)
-try {
+if (!window.__windradStartDisabled) try {
   const cached = JSON.parse(localStorage.getItem("windrad-theme-cache") || "null");
   if (cached && Array.isArray(cached.stops) && cached.stops.length === 4) {
     applyStartThemeVars(cached);
@@ -1069,11 +1544,168 @@ function widgetHead(title, closeLabel, onClose) {
   return head;
 }
 
+const floatingObservers = new Set();
 function renderFloating() {
+  for (const ro of floatingObservers) ro.disconnect();
+  floatingObservers.clear();
   const layer = $("widget-layer");
   layer.textContent = "";
+  if (S.widgets.shields) layer.append(shieldsWidget());
   if (S.widgets.notes) S.notes.forEach((n) => layer.append(noteWidget(n)));
   if (S.widgets.todo) layer.append(todoWidget());
+}
+
+/* Shields-Statistik (Brave / Adblocker) */
+function shieldTotals(st) {
+  const raw = st && typeof st === "object" ? st : {};
+  const num = (v) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0; };
+  const totalBlocked = num(raw.blocked) + num(raw.offsetBlocked);
+  const totalBytes = num(raw.bytes) + num(raw.offsetBytes);
+  return { totalBlocked, totalBytes, savedMs: totalBlocked * 50 };
+}
+function fmtShieldCount(n) {
+  const num = Math.max(0, Math.floor(Number(n) || 0));
+  const loc = S.lang === "de" ? "de-DE" : "en-US";
+  if (num >= 1e6) return `${(num / 1e6).toLocaleString(loc, { maximumFractionDigits: 2 })}M`;
+  return num.toLocaleString(loc);
+}
+function fmtShieldBytes(bytes) {
+  const b = Math.max(0, Number(bytes) || 0);
+  const loc = S.lang === "de" ? "de-DE" : "en-US";
+  if (b >= 1073741824) return `${(b / 1073741824).toLocaleString(loc, { maximumFractionDigits: 2 })} GB`;
+  if (b >= 1048576) return `${(b / 1048576).toLocaleString(loc, { maximumFractionDigits: 1 })} MB`;
+  if (b >= 1024) return `${Math.round(b / 1024).toLocaleString(loc)} KB`;
+  return `${Math.round(b)} B`;
+}
+function fmtShieldTime(ms) {
+  const sec = Math.max(0, Math.round((Number(ms) || 0) / 1000));
+  if (sec < 60) return `${sec}s`;
+  const min = Math.floor(sec / 60);
+  if (min < 60) return S.lang === "de" ? `${min} Min.` : `${min}m`;
+  const h = Math.floor(min / 60);
+  const rem = min % 60;
+  if (S.lang === "de") return rem ? `${h} Std. ${rem}m` : `${h} Std.`;
+  return rem ? `${h}h ${rem}m` : `${h}h`;
+}
+function applyShieldsWidgetStyle(w) {
+  if (!w) return;
+  const st = S.shieldsStyle || "glass";
+  const sz = S.shieldsSize || "m";
+  const alpha = Math.max(0, Math.min(100, Number.isFinite(+S.shieldsAlpha) ? +S.shieldsAlpha : 52));
+  const blur = Math.max(0, Math.min(30, Number.isFinite(+S.shieldsBlur) ? +S.shieldsBlur : 18));
+  w.dataset.shStyle = st;
+  w.dataset.shSize = sz;
+  w.classList.toggle("sh-blur", st !== "minimal" && blur > 0);
+  const bg = st === "minimal"
+    ? "transparent"
+    : st === "solid"
+      ? `color-mix(in oklab, var(--panel, #111622) ${Math.max(alpha, 78)}%, transparent)`
+      : `color-mix(in oklab, var(--panel, #111622) ${alpha}%, transparent)`;
+  const border = st === "minimal" || !S.shieldsBorder
+    ? "transparent"
+    : "color-mix(in oklab, var(--text, #fff) 10%, transparent)";
+  w.style.setProperty("--sh-bg", bg);
+  w.style.setProperty("--sh-blur", `${blur}px`);
+  w.style.setProperty("--sh-border", border);
+  const top = w.querySelector(".sh-top");
+  if (top) top.classList.toggle("sh-top-hidden", S.shieldsShowTitle === false);
+  const sec = $("s-shields-section");
+  if (sec) sec.classList.toggle("hidden", !S.widgets.shields);
+  $("s-sh-surface-opts")?.classList.toggle("hidden", st === "minimal");
+}
+function updateShieldsWidget() {
+  const w = document.querySelector(".widget.shields");
+  if (!w) return;
+  applyShieldsWidgetStyle(w);
+  const { totalBlocked, totalBytes, savedMs } = shieldTotals(S.shieldStats);
+  const b = w.querySelector("[data-sh='blocked']");
+  const d = w.querySelector("[data-sh='saved']");
+  const tm = w.querySelector("[data-sh='time']");
+  if (b) b.textContent = fmtShieldCount(totalBlocked);
+  if (d) d.textContent = fmtShieldBytes(totalBytes);
+  if (tm) tm.textContent = fmtShieldTime(savedMs);
+}
+function shieldsWidget() {
+  const w = el("div", "widget shields");
+  const top = el("div", "sh-top");
+  top.title = t("moveHint");
+  const label = el("span", "sh-title", t("shieldsTitle"));
+  top.append(label);
+  if (hasExt && browser.runtime && browser.runtime.getURL) {
+    const cfg = el("button", "sh-cfg", "⚙");
+    cfg.type = "button";
+    cfg.title = t("shieldsSettings");
+    cfg.setAttribute("aria-label", t("shieldsSettings"));
+    cfg.addEventListener("pointerdown", (e) => e.stopPropagation());
+    cfg.onclick = () => {
+      browser.tabs.create({ url: browser.runtime.getURL("options.html#startpage") }).catch(() => {});
+    };
+    top.append(cfg);
+  }
+  const { totalBlocked, totalBytes, savedMs } = shieldTotals(S.shieldStats);
+  const stat = (key, cls, val, lbl) => {
+    const item = el("div", "sh-item");
+    const v = el("span", `sh-val ${cls}`.trim(), val);
+    v.dataset.sh = key;
+    item.append(v, el("span", "sh-lbl", lbl));
+    return item;
+  };
+  const grid = el("div", "sh-grid");
+  grid.append(
+    stat("blocked", "accent", fmtShieldCount(totalBlocked), t("shieldsBlocked")),
+    stat("saved", "", fmtShieldBytes(totalBytes), t("shieldsSaved")),
+    stat("time", "", fmtShieldTime(savedMs), t("shieldsTime"))
+  );
+  w.append(top, grid);
+  applyShieldsWidgetStyle(w);
+  // Subtle full-surface drag (refined-web-design: no bulky header chrome required)
+  makeDraggable(w, w, () => S.positions.shields || { x: 0.03, y: 0.04 },
+    (p) => { S.positions.shields = p; save("positions"); });
+  return w;
+}
+
+/* Custom Tab Favicon (ersetzt den Stern im Browser-Tab, 0-ms-Cache) */
+function applyTabFavicon(dataUrl) {
+  const href = dataUrl || "icons/star.svg";
+  const link = $("tab-favicon") || document.querySelector('link[rel="icon"]');
+  if (link) link.href = href;
+  const prev = $("s-tabfav-prev");
+  if (prev) prev.src = href;
+  try {
+    if (dataUrl) localStorage.setItem("sora-tab-favicon", dataUrl);
+    else localStorage.removeItem("sora-tab-favicon");
+  } catch {}
+}
+function emojiToFaviconUrl(emoji) {
+  const clean = String(emoji || "").trim();
+  if (!clean) return "";
+  const safe = clean.replace(/[<>&"']/g, "");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="48">${safe}</text></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+function resizeFaviconFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = reject;
+    reader.onload = () => {
+      const raw = String(reader.result || "");
+      if (file.type === "image/svg+xml" && raw.length <= 65536) { resolve(raw); return; }
+      const img = new Image();
+      img.onerror = () => resolve(raw);
+      img.onload = () => {
+        const size = 64;
+        const c = document.createElement("canvas");
+        c.width = size; c.height = size;
+        const ctx = c.getContext("2d");
+        const scale = Math.min(size / img.width, size / img.height);
+        const w = Math.round(img.width * scale), h = Math.round(img.height * scale);
+        ctx.drawImage(img, Math.round((size - w) / 2), Math.round((size - h) / 2), w, h);
+        resolve(c.toDataURL("image/png"));
+      };
+      img.src = raw;
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 /* Notizen */
@@ -1082,7 +1714,9 @@ const saveNotesSoon = () => { clearTimeout(noteSaveTimer); noteSaveTimer = setTi
 
 function noteWidget(n) {
   const w = el("div", "widget glass note");
+  let ro = null;
   const head = widgetHead("", t("deleteNote"), () => {
+    if (ro) { ro.disconnect(); floatingObservers.delete(ro); ro = null; }
     S.notes = S.notes.filter((x) => x.id !== n.id);
     save("notes"); w.remove();
   });
@@ -1093,10 +1727,12 @@ function noteWidget(n) {
   if (n.w) ta.style.width = `${n.w}px`;
   if (n.h) ta.style.height = `${n.h}px`;
   ta.addEventListener("input", () => { n.text = ta.value; saveNotesSoon(); });
-  new ResizeObserver(() => {
+  ro = new ResizeObserver(() => {
     if (!ta.offsetWidth) return;
     n.w = ta.offsetWidth; n.h = ta.offsetHeight; saveNotesSoon();
-  }).observe(ta);
+  });
+  ro.observe(ta);
+  floatingObservers.add(ro);
   w.append(head, ta);
   makeDraggable(w, head, () => n.pos, (p) => { n.pos = p; save("notes"); });
   return w;
@@ -1322,9 +1958,9 @@ addEventListener("resize", () => {
 /* Hintergrund ---------------------------------------------------------
    - Bilder werden beim Hochladen auf Bildschirmgröße verkleinert (JPEG),
      sonst müsste Firefox bei jedem neuen Tab mehrere MB lesen.
-   - Ein winziges Vorschaubild liegt im schnellen Zwischenspeicher und ist
-     sofort sichtbar; das echte Bild wird danach weich eingeblendet. */
-const BG_THUMB = "windrad-bg-thumb";
+   - Eine scharfe 768-px-Vorschau liegt im lokalen Cache und ist sofort sichtbar;
+     das vollständige Bild wird anschließend aus dem Extension-Speicher geladen. */
+const BG_THUMB = "windrad-bg-thumb-v3";
 function applyBgVars() {
   document.documentElement.style.setProperty("--dim", S.dim / 100);
   document.documentElement.style.setProperty("--bg-blur", `${S.blur}px`);
@@ -1360,19 +1996,17 @@ async function compressBackground(src) {
 }
 function makeThumb(img) {
   const c = document.createElement("canvas");
-  // 192 px breit und schon im Bild weichgezeichnet: beim Hochskalieren
-  // wirkt es wie ein sanft unscharfes Foto statt wie Klötzchen
-  const scale = 192 / Math.max(img.naturalWidth, img.naturalHeight);
+  // Sharp, medium-resolution preview: no artificial blur during New-Tab startup.
+  // At 768 px the cached JPEG stays small but looks much closer to the real image.
+  const scale = Math.min(1, 768 / Math.max(img.naturalWidth, img.naturalHeight));
   c.width = Math.max(1, Math.round(img.naturalWidth * scale));
   c.height = Math.max(1, Math.round(img.naturalHeight * scale));
-  const ctx = c.getContext("2d");
+  const ctx = c.getContext("2d", { alpha: false });
   ctx.imageSmoothingQuality = "high";
-  ctx.filter = "blur(5px)";
-  // etwas größer zeichnen, damit der Weichzeichner keine hellen Ränder macht
-  ctx.drawImage(img, -8, -8, c.width + 16, c.height + 16);
-  return c.toDataURL("image/jpeg", 0.75);
+  ctx.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.82);
 }
-const bgSig = (data) => `v2:${data.length}:${data.slice(-48)}`;
+const bgSig = (data) => `v3:${data.length}:${data.slice(-48)}`;
 function showThumb(thumb) {
   const layer = $("bg-img");
   layer.style.backgroundImage = `url("${thumb}")`;
@@ -1430,7 +2064,7 @@ $("s-dim").addEventListener("input", (e) => { S.dim = +e.target.value; applyBgVa
 $("s-blur").addEventListener("input", (e) => { S.blur = +e.target.value; applyBgVars(); save("blur"); });
 
 /* --- Einstellungs-Panel ---------------------------------------------- */
-const WIDGET_KEYS = ["clock", "greeting", "search", "links", "notes", "todo"];
+const WIDGET_KEYS = ["clock", "greeting", "search", "links", "shields", "notes", "todo"];
 function renderWidgetSwitches() {
   const box = $("s-widgets");
   box.textContent = "";
@@ -1452,7 +2086,15 @@ function openSettings() {
   $("s-gear").checked = S.gearHover;
   $("s-border").checked = S.tileBorder;
   $("s-glass").value = S.glass;  $("s-glass-val").textContent = `${S.glass}%`;
+  if ($("s-bgalpha")) { $("s-bgalpha").value = S.tileBgAlpha; $("s-bgalpha-val").textContent = `${S.tileBgAlpha}%`; }
   $("s-tblur").value = S.tileBlur; $("s-tblur-val").textContent = `${S.tileBlur}px`;
+  if ($("s-sh-alpha")) { $("s-sh-alpha").value = S.shieldsAlpha; $("s-sh-alpha-val").textContent = `${S.shieldsAlpha}%`; }
+  if ($("s-sh-blur")) { $("s-sh-blur").value = S.shieldsBlur; $("s-sh-blur-val").textContent = `${S.shieldsBlur}px`; }
+  if ($("s-sh-border")) $("s-sh-border").checked = S.shieldsBorder !== false;
+  if ($("s-sh-title")) $("s-sh-title").checked = S.shieldsShowTitle !== false;
+  $("s-shields-section")?.classList.toggle("hidden", !S.widgets.shields);
+  $("s-sh-surface-opts")?.classList.toggle("hidden", S.shieldsStyle === "minimal");
+  applyTabFavicon(S.tabFavicon);
   $("s-backup-msg").textContent = "";
   $("s-toast").checked = S.copyToast;
   $("s-copy-on").checked = S.copyEnabled;
@@ -1485,7 +2127,7 @@ $("close-settings").addEventListener("click", closeSettings);
 $("scrim").addEventListener("click", closeSettings);
 
 $("s-name").addEventListener("input", (e) => { S.name = e.target.value.trim(); tick(); save("name"); });
-$("s-seconds").addEventListener("change", (e) => { S.seconds = e.target.checked; tick(); save("seconds"); });
+$("s-seconds").addEventListener("change", (e) => { S.seconds = e.target.checked; tick(); scheduleClock(); save("seconds"); });
 $("s-names").addEventListener("change", (e) => { S.showNames = e.target.checked; save("showNames"); renderLinks(); });
 
 /* Sprache wechseln: alles neu beschriften */
@@ -1506,21 +2148,35 @@ function logTime(label) {
 }
 requestAnimationFrame(() => requestAnimationFrame(() => logTime("erstes Bild")));
 
-/* --- Sofort-Anzeige: Uhr & Begrüßung, bevor die Einstellungen geladen sind */
-(() => {
+/* --- Sofort-Anzeige: Uhr, Begrüßung, Suche & Schnellzugriffe auf Frame 0 --- */
+let quickLinksSig = "";
+function linksRenderSig() {
+  return JSON.stringify([
+    S.tileSize, S.tileShape, S.tileStyle, S.glass, S.tileBlur, S.tileBorder,
+    S.showNames, S.addTile, S.activeCat, S.categories, Object.keys(favCache).length,
+  ]);
+}
+if (!window.__windradStartDisabled) (() => {
   let q = {};
   try { q = JSON.parse(localStorage.getItem("windrad-quick") || "{}"); } catch {}
   for (const k of Object.keys(DEFAULTS)) S[k] = structuredClone(DEFAULTS[k]);
   Object.assign(S, q);
   S.widgets = { ...DEFAULTS.widgets, ...(q.widgets || {}) };
+  if (!Array.isArray(S.categories) || !S.categories.length) S.categories = structuredClone(DEFAULTS.categories);
+  if (!S.categories.some((c) => c.id === S.activeCat)) S.activeCat = S.categories[0].id;
   document.documentElement.lang = S.lang;
   $("clock").classList.toggle("hidden", !S.widgets.clock);
   $("greeting").classList.toggle("hidden", !S.widgets.greeting);
   $("search").classList.toggle("hidden", !S.widgets.search);
-  $("q").placeholder = t("searchPlaceholder");
+  $("links").classList.toggle("hidden", !S.widgets.links);
+  $("add-note").classList.toggle("hidden", !S.widgets.notes);
+  syncSearchUi();
   applyBgVars();
   applyClock();
-  layoutFree();
+  if (S.widgets.links) {
+    renderLinksInner();
+    quickLinksSig = linksRenderSig();
+  }
   try {
     const th = JSON.parse(localStorage.getItem(BG_THUMB) || "null");
     if (th && th.thumb) showThumb(th.thumb);
@@ -1530,27 +2186,74 @@ requestAnimationFrame(() => requestAnimationFrame(() => logTime("erstes Bild")))
 })();
 
 /* --- Start ------------------------------------------------------------ */
-(async () => {
+if (!window.__windradStartDisabled) (async () => {
   await loadSettings();
-  if (hasExt) {
-    const th = await browser.storage.local.get(["theme", "customThemes"]).catch(() => ({}));
-    S.theme = th.theme || "windrad";
-    S.customThemes = Array.isArray(th.customThemes) ? th.customThemes : [];
-  }
   if (!HEX.test(S.color1)) S.color1 = DEFAULTS.color1;
   if (!HEX.test(S.color2)) S.color2 = DEFAULTS.color2;
   applyColors();
   applyI18n();
+  syncSearchUi();
   applyBgVars();
   setupSegmented("s-lang", "lang", relabel);
   setupSegmented("s-size", "tileSize", renderLinks);
   setupSegmented("s-style", "tileStyle", renderLinks);
+  if ($("s-sh-style")) setupSegmented("s-sh-style", "shieldsStyle", updateShieldsWidget);
+  if ($("s-sh-size")) setupSegmented("s-sh-size", "shieldsSize", updateShieldsWidget);
+  $("s-sh-alpha")?.addEventListener("input", (e) => {
+    S.shieldsAlpha = +e.target.value;
+    $("s-sh-alpha-val").textContent = `${S.shieldsAlpha}%`;
+    save("shieldsAlpha"); updateShieldsWidget();
+  });
+  $("s-sh-blur")?.addEventListener("input", (e) => {
+    S.shieldsBlur = +e.target.value;
+    $("s-sh-blur-val").textContent = `${S.shieldsBlur}px`;
+    save("shieldsBlur"); updateShieldsWidget();
+  });
+  $("s-sh-border")?.addEventListener("change", (e) => {
+    S.shieldsBorder = e.target.checked;
+    save("shieldsBorder"); updateShieldsWidget();
+  });
+  $("s-sh-title")?.addEventListener("change", (e) => {
+    S.shieldsShowTitle = e.target.checked;
+    save("shieldsShowTitle"); updateShieldsWidget();
+  });
+  $("s-tabfav-file")?.addEventListener("change", async (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    try {
+      const url = await resizeFaviconFile(f);
+      S.tabFavicon = url;
+      applyTabFavicon(url);
+      save("tabFavicon");
+      if ($("s-tabfav-emoji")) $("s-tabfav-emoji").value = "";
+    } catch {}
+    e.target.value = "";
+  });
+  $("s-tabfav-emoji")?.addEventListener("input", (e) => {
+    const val = e.target.value.trim();
+    if (!val) return;
+    const url = emojiToFaviconUrl(val);
+    S.tabFavicon = url;
+    applyTabFavicon(url);
+    save("tabFavicon");
+  });
+  $("s-tabfav-reset")?.addEventListener("click", () => {
+    S.tabFavicon = "";
+    if ($("s-tabfav-emoji")) $("s-tabfav-emoji").value = "";
+    applyTabFavicon("");
+    save("tabFavicon");
+  });
+  applyTabFavicon(S.tabFavicon);
   setupSegmented("s-linkspos", "linksPos", applyLinksPos);
   setupSegmented("s-toastpos", "toastPos", () => windradToast(toastOpts("example.com")));
   $("links-grip").title = t("moveHint");
   applyGear();
   startClock();
-  renderLinks();
+  const nextSig = linksRenderSig();
+  if (nextSig !== quickLinksSig) {
+    renderLinks();
+    quickLinksSig = nextSig;
+  }
   applyClock();
   applyWidgets();
   applyLinksPos();
@@ -1562,8 +2265,9 @@ requestAnimationFrame(() => requestAnimationFrame(() => logTime("erstes Bild")))
 /* ---- one set of colors with Windrad Flow -------------------------------
    Color 1 / Color 2 (and the language) are shared: change them in Flow's
    settings or here, and the other follows right away. */
-if (hasExt && browser.storage.onChanged) {
-  browser.storage.onChanged.addListener((c) => {
+if (!window.__windradStartDisabled && hasExt && browser.storage.onChanged) {
+  browser.storage.onChanged.addListener((c, area) => {
+    if (area && area !== "local") return;
     let colors = false;
     if (c.theme) { S.theme = c.theme.newValue || "windrad"; colors = true; }
     if (c.customThemes) { S.customThemes = Array.isArray(c.customThemes.newValue) ? c.customThemes.newValue : []; colors = true; }
@@ -1572,5 +2276,24 @@ if (hasExt && browser.storage.onChanged) {
     }
     if (colors) { applyColors(); if (typeof syncColorInputs === "function") syncColorInputs(); }
     if (c.lang && c.lang.newValue && c.lang.newValue !== S.lang && typeof applyI18n === "function") { S.lang = c.lang.newValue; applyI18n(); }
+    if (c.shieldStats) {
+      S.shieldStats = c.shieldStats.newValue || null;
+      updateShieldsWidget();
+    }
+    const shStyleKeys = ["shieldsStyle", "shieldsSize", "shieldsAlpha", "shieldsBlur", "shieldsBorder", "shieldsShowTitle"];
+    if (shStyleKeys.some((k) => c[k])) {
+      for (const k of shStyleKeys) if (c[k]) S[k] = c[k].newValue;
+      updateShieldsWidget();
+    }
+    if (c.tabFavicon) {
+      S.tabFavicon = c.tabFavicon.newValue || "";
+      applyTabFavicon(S.tabFavicon);
+    }
+    if (c.widgets && c.widgets.newValue) {
+      S.widgets = { ...DEFAULTS.widgets, ...c.widgets.newValue };
+      applyWidgets();
+      if ($("settings")?.classList.contains("open")) renderWidgetSwitches();
+      $("s-shields-section")?.classList.toggle("hidden", !S.widgets.shields);
+    }
   });
 }

@@ -164,9 +164,11 @@
 
   async function load() {
     if (!flowContextAlive()) return;
-    const { modules = {}, volumes = {}, volumeOpts = {} } =
-      await flowStorageGet(["modules", "volumes", "volumeOpts"]);
-    on = !!modules.volume;
+    const settings = await flowLoad();
+    on = !!settings.modules.volume;
+    if (!on) { pct = 100; neutraliseDom(); return; }
+    const { volumes = {}, volumeOpts = {} } =
+      await flowStorageGet(["volumes", "volumeOpts"]);
     remember = volumeOpts.remember !== false;
     const nextLimiter = volumeOpts.limiter !== false;
     maxPct = [200, 400, 600].includes(+volumeOpts.max) ? +volumeOpts.max : 600;
@@ -179,7 +181,10 @@
     }
   }
   load();
-  browser.storage.onChanged.addListener((c) => { if (c.modules || c.volumeOpts) load(); });
+  browser.storage.onChanged.addListener((c, area) => {
+    if (area && area !== "local") return;
+    if (c.modules || c.volumeOpts) load();
+  });
 
   browser.runtime.onMessage.addListener((m) => {
     if (!m || typeof m.type !== "string" || !m.type.startsWith("flow-volume-")) return;

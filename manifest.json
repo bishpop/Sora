@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Windrad Flow",
-  "version": "0.25.0",
+  "name": "Sora",
+  "version": "0.30.0",
   "description": "__MSG_extDescription__",
   "default_locale": "en",
   "icons": {
@@ -11,7 +11,7 @@
     "128": "icons/icon128.png"
   },
   "action": {
-    "default_title": "Windrad Flow",
+    "default_title": "Sora",
     "default_popup": "menu.html",
     "default_icon": {
       "16": "icons/icon16.png",
@@ -49,8 +49,6 @@
         "*://*.youtube.com/embed/*"
       ],
       "js": [
-        "compat.js",
-        "shared.js",
         "youtube.js"
       ],
       "run_at": "document_start"
@@ -85,8 +83,6 @@
         "<all_urls>"
       ],
       "js": [
-        "compat.js",
-        "shared.js",
         "content.js",
         "player.js",
         "notes.js",
@@ -96,13 +92,23 @@
     },
     {
       "matches": [
+        "<all_urls>"
+      ],
+      "exclude_matches": [
+        "*://*.youtube.com/*"
+      ],
+      "js": [
+        "sitethemes.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
         "*://*.instagram.com/*",
         "*://*.facebook.com/*",
         "*://*.fb.watch/*"
       ],
       "js": [
-        "compat.js",
-        "shared.js",
         "reels.js"
       ],
       "run_at": "document_idle"
@@ -136,6 +142,7 @@
     "unlimitedStorage",
     "tabs",
     "webNavigation",
+    "webRequest",
     "activeTab",
     "tabCapture",
     "bookmarks",
@@ -167,5 +174,8 @@
   "options_ui": {
     "page": "options.html",
     "open_in_tab": true
+  },
+  "chrome_url_overrides": {
+    "newtab": "newtab.html"
   }
 }

@@ -410,7 +410,20 @@
   });
 
   browser.runtime.onMessage.addListener((m) => { if (m && m.type === "flow-player") update(m.state); });
-  // "back in the corner" in the settings -> rebuild at the next update
-  browser.storage.onChanged.addListener((c) => { if (c.playerPos && !c.playerPos.newValue) built = ""; });
-  browser.runtime.sendMessage({ type: "flow-player-hello" }).then((s) => { if (s) update(s); }).catch(() => {});
+  // Only ask the background for player state when the feature is enabled.
+  // The settings snapshot is shared with the other page scripts.
+  async function requestPlayerState() {
+    try {
+      const settings = await flowLoad();
+      if (!settings.modules.player) { hide(); return; }
+      const state = await browser.runtime.sendMessage({ type: "flow-player-hello" });
+      if (state) update(state);
+    } catch {}
+  }
+  browser.storage.onChanged.addListener((c, area) => {
+    if (area && area !== "local") return;
+    if (c.playerPos && !c.playerPos.newValue) built = "";
+    if (c.modules) requestPlayerState();
+  });
+  requestPlayerState();
 })();
